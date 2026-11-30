@@ -3,6 +3,7 @@ import { getOrders, updateOrder, cancelOrder } from '../../api/orderApi.js'
 import OrderEditModal from '../../components/OrderEditModal.jsx'
 import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import './OrdersPage.css'
+import { productImage } from '../../utils/productImage.js'
 
 // 서버 상태값 → 화면에 보여 줄 한글 (팀 결정: 취소는 "취소됨")
 const STATUS_LABEL = {
@@ -68,7 +69,10 @@ export default function OrdersPage() {
 
     return (
         <section className="my-orders">
-            <h2>내 주문 조회</h2>
+            <header className="my-orders__intro">
+                <h2>내 주문 조회</h2>
+                <p>주문할 때 입력한 이메일로 주문 내역을 확인하고, 배송 전이면 수정·취소할 수 있어요.</p>
+            </header>
 
             <form className="my-orders__search" onSubmit={handleSearch}>
                 <input
@@ -93,20 +97,35 @@ export default function OrdersPage() {
                 return (
                     <article key={order.orderId} className={`order-card ${order.status.toLowerCase()}`}>
                         <header className="order-card__header">
-                            <strong>주문번호 {order.orderId}</strong>
+                            <div>
+                                <span className="order-card__no">Order No. {order.orderId}</span>
+                                <span className="order-card__date">배송일 {order.deliveryDate}</span>
+                            </div>
                             <span className="status">{STATUS_LABEL[order.status]}</span>
                         </header>
 
-                        <p>배송일: {order.deliveryDate}</p>
-                        <ul>
+                        {/* 상품 한 줄: 그림 · 이름 · 단가 × 수량 · 금액 (item.price는 주문 당시 단가) */}
+                        <ul className="order-card__items">
                             {order.items.map((item) => (
                                 <li key={item.productId}>
-                                    {item.name} x {item.quantity} ({item.price.toLocaleString()}원)
+                                    <img src={productImage(item.productId)} alt="" />
+                                    <span className="item-name">{item.name}</span>
+                                    <span className="item-qty">{item.price.toLocaleString()}원 × {item.quantity}</span>
+                                    <span className="item-sum">{(item.price * item.quantity).toLocaleString()}원</span>
                                 </li>
                             ))}
                         </ul>
-                        <p>배송지: {order.address} ({order.postcode})</p>
-                        <p className="total">총금액: {order.totalPrice.toLocaleString()}원</p>
+
+                        <div className="order-card__summary">
+                            <p className="address">
+                                <span>배송지</span>
+                                {order.address} ({order.postcode})
+                            </p>
+                            <p className="total">
+                                <span>총금액</span>
+                                <strong>{order.totalPrice.toLocaleString()}원</strong>
+                            </p>
+                        </div>
 
                         <div className="order-card__actions">
                             <button type="button" disabled={!editable} onClick={() => setDialog({ type: 'edit', order })}>

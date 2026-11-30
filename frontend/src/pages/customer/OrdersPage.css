@@ -1,27 +1,46 @@
 .my-orders {
-    padding: 24px 16px;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    box-sizing: border-box;
     text-align: left;
 }
 
-.my-orders h2 {
-    margin: 0 0 16px;
+.my-orders__intro {
+    margin-bottom: 20px;
 }
 
+.my-orders__intro h2 {
+    margin: 0 0 6px;
+    font-size: 28px;
+}
+
+.my-orders__intro p {
+    font-size: 14px;
+    color: var(--text);
+}
+
+/* 검색: 흰 카드 안에 입력창 + 조회 버튼 */
 .my-orders__search {
     display: flex;
     gap: 8px;
-    margin-bottom: 16px;
+    margin-bottom: 28px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
 }
 
 .my-orders__search input {
     flex: 1;
-    max-width: 360px;
     font: inherit;
     font-size: 15px;
-    padding: 8px 10px;
+    padding: 10px 12px;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg);
+    border-radius: 2px;
+    background: #fff;
     color: var(--text-h);
 }
 
@@ -29,9 +48,9 @@
     font: inherit;
     font-size: 15px;
     padding: 6px 14px;
-    border-radius: 6px;
+    border-radius: 2px;
     border: 1px solid var(--border);
-    background: var(--bg);
+    background: #fff;
     color: var(--text-h);
     cursor: pointer;
 }
@@ -41,75 +60,198 @@
     cursor: default;
 }
 
+.my-orders__search input:focus {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 1px;
+}
+
+.my-orders button:hover:not(:disabled) {
+    border-color: var(--text-h);
+}
+
 .my-orders button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
+    padding: 10px 24px;
+    letter-spacing: 0.04em;
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: #f4ece0;
+}
+
+.my-orders button.primary:hover:not(:disabled) {
+    background: #3a2a1f;
 }
 
 .my-orders button.danger {
-    border-color: #e5484d;
-    color: #e5484d;
+    border-color: rgba(166, 50, 50, 0.35);
+    color: #a63232;
+}
+
+.my-orders button.danger:hover:not(:disabled) {
+    border-color: #a63232;
+    background: rgba(166, 50, 50, 0.06);
 }
 
 .my-orders .modal button.danger {
-    background: #e5484d;
+    background: #a63232;
+    border-color: #a63232;
     color: #fff;
 }
 
 .my-orders .empty {
+    padding: 32px;
+    text-align: center;
+    font-size: 14px;
     color: var(--text);
+    border: 1px dashed var(--border);
 }
 
+/* ---------- 주문 카드 ---------- */
 .order-card {
-    margin-bottom: 12px;
-    padding: 16px;
+    margin-bottom: 16px;
+    background: #fff;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 4px;
+    box-shadow: var(--shadow);
     color: var(--text-h);
 }
 
-.order-card p,
-.order-card ul {
-    margin: 4px 0;
+.order-card p {
+    margin: 0;
 }
 
 .order-card__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
 }
 
+.order-card__header > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.order-card__no {
+    font-family: var(--heading);
+    font-size: 18px;
+}
+
+.order-card__date {
+    font-size: 13px;
+    color: var(--text);
+}
+
+/* 상태 배지: 각진 작은 꼬리표 */
 .order-card .status {
-    font-size: 14px;
-    padding: 2px 10px;
-    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 4px 10px;
+    border-radius: 2px;
     background: var(--accent-bg);
     color: var(--accent);
 }
 
 .order-card.shipped .status {
-    background: var(--code-bg);
-    color: var(--text);
-}
-
-.order-card.canceled {
-    opacity: 0.6;
+    background: var(--espresso);
+    color: #f4ece0;
 }
 
 .order-card.canceled .status {
-    background: rgba(229, 72, 77, 0.1);
-    color: #e5484d;
+    background: rgba(166, 50, 50, 0.08);
+    color: #a63232;
 }
 
-.order-card .total {
+/* 취소된 주문은 흐리게 */
+.order-card.canceled .order-card__items,
+.order-card.canceled .order-card__summary {
+    opacity: 0.55;
+}
+
+/* 상품 줄: [그림 | 이름 | 단가×수량 | 금액] */
+.order-card__items {
+    list-style: none;
+    margin: 0;
+    padding: 4px 20px;
+}
+
+.order-card__items li {
+    display: grid;
+    grid-template-columns: 40px 1fr auto 96px;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--code-bg);
+}
+
+.order-card__items li:last-child {
+    border-bottom: none;
+}
+
+.order-card__items img {
+    width: 40px;
+    height: 40px;
+    border-radius: 2px;
+}
+
+.item-name {
     font-weight: 600;
+}
+
+.item-qty {
+    font-size: 13px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.item-sum {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 배송지 · 총금액 */
+.order-card__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    padding: 14px 20px;
+    background: var(--code-bg);
+}
+
+.order-card__summary span {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+}
+
+.order-card__summary .address {
+    font-size: 14px;
+    color: var(--text);
+}
+
+.order-card__summary .total {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.order-card__summary .total strong {
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
 }
 
 .order-card__actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    margin-top: 8px;
+    padding: 12px 20px;
+}
+
+.order-card__actions button {
+    font-size: 14px;
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getAdminOrders, changeOrderStatus } from '../../api/orderApi.js'
 import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import Pagination from '../../components/admin/Pagination.jsx'
+import { productImage } from '../../utils/productImage.js'
 import './AdminProductsPage.css'
 import './AdminOrdersPage.css'
 
@@ -26,8 +27,12 @@ const SIZE_OPTIONS = [10, 20, 50]
 const EMPTY_FILTERS = { deliveryDate: '', productName: '', startDate: '', endDate: '', status: '' }
 
 function summarizeItems(items) {
-    return items.map((item) => `${item.name} x ${item.quantity}`).join(', ')
+    return items.map((item) => `${item.name} × ${item.quantity}`).join(', ')
 }
+
+// 상태별 건수 카드 순서 ('' = 전체)
+const COUNT_STATUSES = ['', 'ORDERED', 'SHIPPED', 'CANCELED']
+const COUNT_LABEL = { '': '전체 주문', ...STATUS_LABEL }
 
 export default function AdminOrdersPage() {
     // 입력 중인 검색 조건 (검색 버튼을 눌러야 적용된다)
@@ -56,6 +61,37 @@ export default function AdminOrdersPage() {
             ignore = true
         }
     }, [queryKey])
+
+    // 상태별 건수 카드: 상태 조건만 빼고 같은 검색 조건으로 상태마다 개수(totalElements)만 받는다.
+    // 페이지와 상관없는 전체 개수라 페이지를 넘겨도 바뀌지 않는다. (size=1로 요청해 목록은 거의 받지 않음)
+    const countKey = JSON.stringify({
+        deliveryDate: query.deliveryDate,
+        productName: query.productName,
+        startDate: query.startDate,
+        endDate: query.endDate,
+    })
+    const [counts, setCounts] = useState({ key: null, values: null })
+
+    useEffect(() => {
+        let ignore = false
+        const base = { ...JSON.parse(countKey), page: 0, size: 1 }
+        Promise.all(COUNT_STATUSES.map((status) => getAdminOrders({ ...base, status })))
+            .then((pages) => {
+                if (ignore) return
+                const values = Object.fromEntries(COUNT_STATUSES.map((status, i) => [status, pages[i].totalElements]))
+                setCounts({ key: countKey, values })
+            })
+            .catch(() => !ignore && setCounts({ key: countKey, values: null }))
+        return () => {
+            ignore = true
+        }
+    }, [countKey])
+
+    // 카드를 누르면 그 상태로 바로 거른다. (전체 카드 = 상태 조건 없음)
+    const handleStatusCard = (status) => {
+        setFilters((prev) => ({ ...prev, status }))
+        setQuery((prev) => ({ ...prev, status, page: 0 }))
+    }
 
     const loading = result.key !== queryKey
     const page = loading ? null : result.data
@@ -101,6 +137,10 @@ export default function AdminOrdersPage() {
                     content: prev.data.content.map((o) => (o.orderId === updated.orderId ? updated : o)),
                 },
             }))
+            // 상태별 카드 숫자도 한 건 옮긴다. (배송 준비중 → 배송 완료)
+            setCounts((prev) => (prev.values
+                ? { ...prev, values: { ...prev.values, ORDERED: prev.values.ORDERED - 1, SHIPPED: prev.values.SHIPPED + 1 } }
+                : prev))
             setShipping(null)
         } catch (err) {
             loadOrders(query)
@@ -111,8 +151,28 @@ export default function AdminOrdersPage() {
     return (
         <section className="admin-products admin-orders">
             <div className="admin-products__header">
-                <h1>주문 관리</h1>
+                <div>
+                    <p className="admin-eyebrow">Orders</p>
+                    <h1>주문 관리</h1>
+                    <p className="admin-subtitle">주문을 검색하고 배송 완료로 바꿔요</p>
+                </div>
             </div>
+
+            <ul className="admin-stats admin-stats--filter" aria-label="상태별 주문 수">
+                {COUNT_STATUSES.map((status) => (
+                    <li key={status || 'ALL'}>
+                        <button
+                            type="button"
+                            className={query.status === status ? 'is-active' : ''}
+                            aria-pressed={query.status === status}
+                            onClick={() => handleStatusCard(status)}
+                        >
+                            <span>{COUNT_LABEL[status]}</span>
+                            <strong>{counts.values ? `${counts.values[status].toLocaleString()}건` : '–'}</strong>
+                        </button>
+                    </li>
+                ))}
+            </ul>
 
             <form className="admin-orders__search" onSubmit={handleSearch} aria-label="주문 검색">
                 <label>
@@ -164,7 +224,7 @@ export default function AdminOrdersPage() {
             </form>
 
             <div className="admin-orders__toolbar">
-                <span>
+                <span className="admin-orders__count">
                     {page && <>검색 결과 <strong>{page.totalElements.toLocaleString()}</strong>건</>}
                 </span>
                 <span className="admin-orders__toolbar-controls">
@@ -186,7 +246,7 @@ export default function AdminOrdersPage() {
             <table className="admin-table">
                 <thead>
                     <tr>
-                        <th className="nowrap">주문번호</th>
+                        <th className="id nowrap">주문번호</th>
                         <th className="nowrap">배송일</th>
                         <th>이메일</th>
                         <th>상품</th>
@@ -203,12 +263,17 @@ export default function AdminOrdersPage() {
                     ) : (
                         orders.map((order) => (
                             <tr key={order.orderId} className={order.status.toLowerCase()}>
-                                <td className="nowrap">{order.orderId}</td>
-                                <td className="nowrap">{order.deliveryDate}</td>
-                                <td>{order.email}</td>
-                                <td>{summarizeItems(order.items)}</td>
-                                <td>{order.address} ({order.postcode})</td>
-                                <td className="num">{order.totalPrice.toLocaleString()}원</td>
+                                <td className="id nowrap">#{order.orderId}</td>
+                                <td className="date nowrap">{order.deliveryDate}</td>
+                                <td className="email">{order.email}</td>
+                                <td className="name">
+                                    <div className="product-cell">
+                                        <img src={productImage(order.items[0]?.productId)} alt="" />
+                                        <span>{summarizeItems(order.items)}</span>
+                                    </div>
+                                </td>
+                                <td className="address">{order.address} <span>({order.postcode})</span></td>
+                                <td className="num price">{order.totalPrice.toLocaleString()}원</td>
                                 <td>
                                     {/* 배송 준비중일 때만 바꿀 수 있다. 취소는 고객만 한다. */}
                                     <select

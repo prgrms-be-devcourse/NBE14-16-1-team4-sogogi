@@ -6,14 +6,18 @@ import './Layout.css'
 export default function AdminLayout() {
     return (
         <div className="layout">
+            <div className="layout-topbar">
+                <span>Back Office · 관리자 모드</span>
+                <NavLink to="/" className="layout-exit">고객 화면으로 →</NavLink>
+            </div>
             <header className="layout-header admin">
                 <NavLink to="/admin/products" className="layout-logo">
-                    Grids & Circles <span className="admin-badge">관리자</span>
+                    <img className="layout-logo-img" src="/logo-wordmark.svg" alt="Grids & Circles" />
+                    <span className="admin-badge">관리자</span>
                 </NavLink>
                 <nav className="layout-nav">
                     <NavLink to="/admin/products">상품 관리</NavLink>
                     <NavLink to="/admin/orders">주문 관리</NavLink>
-                    <NavLink to="/" className="layout-exit">고객 화면 →</NavLink>
                 </nav>
             </header>
             <main className="layout-main">

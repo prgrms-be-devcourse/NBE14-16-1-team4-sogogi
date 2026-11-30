@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <pattern id="g" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#f4ece0" stroke-opacity="0.07"/>
+    </pattern>
+  </defs>
+  <rect width="160" height="160" fill="#3b2230"/>
+  <rect width="160" height="160" fill="url(#g)"/>
+  <circle cx="80" cy="80" r="54" fill="none" stroke="#c9a66b" stroke-width="1.2"/>
+  <circle cx="80" cy="80" r="46" fill="none" stroke="#c9a66b" stroke-opacity="0.35" stroke-width="0.8"/>
+  <g transform="rotate(-28 80 80)" fill="none" stroke="#f4ece0" stroke-width="2.2" stroke-linecap="round">
+    <ellipse cx="80" cy="80" rx="19" ry="27"/>
+    <path d="M80 54 C 70 68, 90 92, 80 106"/>
+  </g>
+</svg>

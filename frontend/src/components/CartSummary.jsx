@@ -19,7 +19,7 @@ export default function CartSummary({ cart, onIncrease, onDecrease, onRemove, di
                             <button type="button" onClick={() => onIncrease(product.id)} disabled={disabled} aria-label={`${product.name} 수량 늘리기`}>+</button>
                         </div>
                         <span className="cart-price">{(product.price * quantity).toLocaleString()}원</span>
-                        <button type="button" onClick={() => onRemove(product.id)} disabled={disabled} aria-label={`${product.name} 빼기`}>x</button>
+                        <button type="button" className="cart-remove" onClick={() => onRemove(product.id)} disabled={disabled} aria-label={`${product.name} 빼기`}>×</button>
                     </li>
                 ))}
             </ul>

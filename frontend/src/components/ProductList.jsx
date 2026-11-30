@@ -1,3 +1,5 @@
+import { productImage } from '../utils/productImage.js'
+
 // 상품 목록. 상품 데이터와 "추가" 클릭 시 할 일을 받아서 그리기만 한다.
 // disabled: 주문 요청 중에는 장바구니에 담지 못하게 버튼을 막는다.
 export default function ProductList({ products, onAdd, disabled }) {
@@ -9,7 +11,7 @@ export default function ProductList({ products, onAdd, disabled }) {
         <ul className="product-list">
             {products.map((product) => (
                 <li key={product.id} className="product-item">
-                    <div className="product-image">사진</div>
+                    <img className="product-image" src={productImage(product.id)} alt={product.name} />
                     <div className="product-info">
                         <span className="product-category">{product.category}</span>
                         <strong>{product.name}</strong>
