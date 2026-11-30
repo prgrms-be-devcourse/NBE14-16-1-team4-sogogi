@@ -21,8 +21,14 @@ export function createOrder(order) {
 
 // 관리자 주문 API (백엔드 AdminOrderController: /api/admin/orders)
 
-export function getAdminOrders(deliveryDate) {
-    return client.get('/admin/orders', { params: { deliveryDate } }).then((res) => res.data)
+// 검색 + 페이징. 빈 값은 보내지 않는다(빈 조건 = 전체).
+// params: { deliveryDate, productName, startDate, endDate, status, page, size, sort }
+// 응답: { content, page, size, totalElements, totalPages }
+export function getAdminOrders(params) {
+    const cleaned = Object.fromEntries(
+        Object.entries(params).filter(([, value]) => value !== '' && value != null),
+    )
+    return client.get('/admin/orders', { params: cleaned }).then((res) => res.data)
 }
 
 export function changeOrderStatus(id, status) {

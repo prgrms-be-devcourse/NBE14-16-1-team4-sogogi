@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAdminOrders, changeOrderStatus } from '../../api/orderApi.js'
 import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
+import Pagination from '../../components/admin/Pagination.jsx'
 import './AdminProductsPage.css'
 import './AdminOrdersPage.css'
 
@@ -11,48 +12,77 @@ const STATUS_LABEL = {
     CANCELED: '취소됨',
 }
 
-// 브라우저 기준 오늘 날짜(yyyy-MM-dd). toISOString()은 UTC라 자정 전후로 하루가 어긋난다.
-function today() {
-    const d = new Date()
-    const mm = String(d.getMonth() + 1).padStart(2, '0')
-    const dd = String(d.getDate()).padStart(2, '0')
-    return `${d.getFullYear()}-${mm}-${dd}`
-}
+const SORT_OPTIONS = [
+    { value: 'id,desc', label: '최신 주문순' },
+    { value: 'id,asc', label: '오래된 주문순' },
+    { value: 'deliveryDate,asc', label: '배송일 빠른순' },
+    { value: 'deliveryDate,desc', label: '배송일 늦은순' },
+]
+
+const SIZE_OPTIONS = [10, 20, 50]
+
+// 처음 화면은 조건 없이 전체 주문을 최신순으로 보여 준다.
+// (배송일을 브라우저의 오늘로 채우면 14시 마감 이후 주문은 다음 날 배송 그룹이라 보이지 않는다.)
+const EMPTY_FILTERS = { deliveryDate: '', productName: '', startDate: '', endDate: '', status: '' }
 
 function summarizeItems(items) {
     return items.map((item) => `${item.name} x ${item.quantity}`).join(', ')
 }
 
 export default function AdminOrdersPage() {
-    const [deliveryDate, setDeliveryDate] = useState(today)
-    // 마지막으로 받은 응답. date가 지금 고른 배송일과 다르면 아직 불러오는 중이다.
-    const [result, setResult] = useState({ date: null, orders: [], error: '' })
+    // 입력 중인 검색 조건 (검색 버튼을 눌러야 적용된다)
+    const [filters, setFilters] = useState(EMPTY_FILTERS)
+    // 실제로 서버에 요청할 조건 + 페이지
+    const [query, setQuery] = useState({ ...EMPTY_FILTERS, page: 0, size: 10, sort: 'id,desc' })
+    // 마지막으로 받은 응답. key가 지금 query와 다르면 아직 불러오는 중이다.
+    const [result, setResult] = useState({ key: null, data: null, error: '' })
     // 배송 완료로 바꾸려는 주문 (확인 창용)
     const [shipping, setShipping] = useState(null)
 
-    const loadOrders = (date) =>
-        getAdminOrders(date)
-            .then((orders) => setResult({ date, orders, error: '' }))
-            .catch((err) => setResult({ date, orders: [], error: err.message }))
+    const queryKey = JSON.stringify(query)
+
+    const loadOrders = (q) =>
+        getAdminOrders(q)
+            .then((data) => setResult({ key: JSON.stringify(q), data, error: '' }))
+            .catch((err) => setResult({ key: JSON.stringify(q), data: null, error: err.message }))
 
     useEffect(() => {
-        if (!deliveryDate) return
-        let ignore = false // 날짜를 빠르게 바꿀 때 늦게 온 이전 응답을 버린다.
-        getAdminOrders(deliveryDate)
-            .then((orders) => !ignore && setResult({ date: deliveryDate, orders, error: '' }))
-            .catch((err) => !ignore && setResult({ date: deliveryDate, orders: [], error: err.message }))
+        let ignore = false // 조건·페이지를 빠르게 바꿀 때 늦게 온 이전 응답을 버린다.
+        const q = JSON.parse(queryKey)
+        getAdminOrders(q)
+            .then((data) => !ignore && setResult({ key: queryKey, data, error: '' }))
+            .catch((err) => !ignore && setResult({ key: queryKey, data: null, error: err.message }))
         return () => {
             ignore = true
         }
-    }, [deliveryDate])
+    }, [queryKey])
 
-    const loading = Boolean(deliveryDate) && result.date !== deliveryDate
-    const orders = loading ? [] : result.orders
+    const loading = result.key !== queryKey
+    const page = loading ? null : result.data
+    const orders = page?.content ?? []
 
-    // 합계는 취소된 주문을 빼고 계산한다.
+    // 합계는 현재 페이지에서 취소된 주문을 빼고 계산한다.
     const activeOrders = orders.filter((o) => o.status !== 'CANCELED')
     const canceledCount = orders.length - activeOrders.length
-    const totalAmount = activeOrders.reduce((sum, o) => sum + o.totalPrice, 0)
+    const pageAmount = activeOrders.reduce((sum, o) => sum + o.totalPrice, 0)
+
+    const updateFilter = (name) => (e) => setFilters((prev) => ({ ...prev, [name]: e.target.value }))
+
+    const handleSearch = (e) => {
+        e.preventDefault()
+        setQuery((prev) => ({ ...prev, ...filters, productName: filters.productName.trim(), page: 0 }))
+    }
+
+    const handleReset = () => {
+        setFilters(EMPTY_FILTERS)
+        setQuery((prev) => ({ ...prev, ...EMPTY_FILTERS, page: 0 }))
+    }
+
+    const handlePageChange = (nextPage) => setQuery((prev) => ({ ...prev, page: nextPage }))
+
+    const handleSortChange = (e) => setQuery((prev) => ({ ...prev, sort: e.target.value, page: 0 }))
+
+    const handleSizeChange = (e) => setQuery((prev) => ({ ...prev, size: Number(e.target.value), page: 0 }))
 
     const handleStatusChange = (order, status) => {
         // 서버가 허용하는 전이는 ORDERED → SHIPPED 하나뿐이다.
@@ -66,11 +96,14 @@ export default function AdminOrdersPage() {
             const updated = await changeOrderStatus(shipping.orderId, 'SHIPPED')
             setResult((prev) => ({
                 ...prev,
-                orders: prev.orders.map((o) => (o.orderId === updated.orderId ? updated : o)),
+                data: {
+                    ...prev.data,
+                    content: prev.data.content.map((o) => (o.orderId === updated.orderId ? updated : o)),
+                },
             }))
             setShipping(null)
         } catch (err) {
-            loadOrders(result.date)
+            loadOrders(query)
             throw err
         }
     }
@@ -79,14 +112,73 @@ export default function AdminOrdersPage() {
         <section className="admin-products admin-orders">
             <div className="admin-products__header">
                 <h1>주문 관리</h1>
-                <label className="admin-orders__date">
+            </div>
+
+            <form className="admin-orders__search" onSubmit={handleSearch} aria-label="주문 검색">
+                <label>
                     배송일
+                    <input type="date" value={filters.deliveryDate} onChange={updateFilter('deliveryDate')} />
+                </label>
+                <label>
+                    상품명
                     <input
-                        type="date"
-                        value={deliveryDate}
-                        onChange={(e) => setDeliveryDate(e.target.value)}
+                        type="search"
+                        placeholder="상품명 일부"
+                        value={filters.productName}
+                        onChange={updateFilter('productName')}
                     />
                 </label>
+                <label>
+                    주문일
+                    <span className="admin-orders__range">
+                        <input
+                            type="date"
+                            aria-label="주문일 시작"
+                            value={filters.startDate}
+                            max={filters.endDate || undefined}
+                            onChange={updateFilter('startDate')}
+                        />
+                        ~
+                        <input
+                            type="date"
+                            aria-label="주문일 끝"
+                            value={filters.endDate}
+                            min={filters.startDate || undefined}
+                            onChange={updateFilter('endDate')}
+                        />
+                    </span>
+                </label>
+                <label>
+                    상태
+                    <select value={filters.status} onChange={updateFilter('status')}>
+                        <option value="">전체</option>
+                        {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                        ))}
+                    </select>
+                </label>
+                <div className="admin-orders__search-actions">
+                    <button type="submit" className="primary">검색</button>
+                    <button type="button" onClick={handleReset}>전체 보기</button>
+                </div>
+            </form>
+
+            <div className="admin-orders__toolbar">
+                <span>
+                    {page && <>검색 결과 <strong>{page.totalElements.toLocaleString()}</strong>건</>}
+                </span>
+                <span className="admin-orders__toolbar-controls">
+                    <select aria-label="정렬" value={query.sort} onChange={handleSortChange}>
+                        {SORT_OPTIONS.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
+                    </select>
+                    <select aria-label="페이지당 개수" value={query.size} onChange={handleSizeChange}>
+                        {SIZE_OPTIONS.map((n) => (
+                            <option key={n} value={n}>{n}개씩</option>
+                        ))}
+                    </select>
+                </span>
             </div>
 
             {result.error && !loading && <p className="error-message" role="alert">{result.error}</p>}
@@ -94,7 +186,8 @@ export default function AdminOrdersPage() {
             <table className="admin-table">
                 <thead>
                     <tr>
-                        <th>주문번호</th>
+                        <th className="nowrap">주문번호</th>
+                        <th className="nowrap">배송일</th>
                         <th>이메일</th>
                         <th>상품</th>
                         <th>배송지</th>
@@ -103,16 +196,15 @@ export default function AdminOrdersPage() {
                     </tr>
                 </thead>
                 <tbody>
-                    {!deliveryDate ? (
-                        <tr><td colSpan={6} className="empty">배송일을 선택하세요.</td></tr>
-                    ) : loading ? (
-                        <tr><td colSpan={6} className="empty">불러오는 중...</td></tr>
+                    {loading ? (
+                        <tr><td colSpan={7} className="empty">불러오는 중...</td></tr>
                     ) : orders.length === 0 ? (
-                        <tr><td colSpan={6} className="empty">이 배송일의 주문이 없습니다.</td></tr>
+                        <tr><td colSpan={7} className="empty">조건에 맞는 주문이 없습니다.</td></tr>
                     ) : (
                         orders.map((order) => (
                             <tr key={order.orderId} className={order.status.toLowerCase()}>
-                                <td>{order.orderId}</td>
+                                <td className="nowrap">{order.orderId}</td>
+                                <td className="nowrap">{order.deliveryDate}</td>
                                 <td>{order.email}</td>
                                 <td>{summarizeItems(order.items)}</td>
                                 <td>{order.address} ({order.postcode})</td>
@@ -140,16 +232,18 @@ export default function AdminOrdersPage() {
                 {!loading && orders.length > 0 && (
                     <tfoot>
                         <tr>
-                            <td colSpan={4}>
-                                총 {activeOrders.length}건
+                            <td colSpan={5}>
+                                이 페이지 {activeOrders.length}건
                                 {canceledCount > 0 && <span className="muted"> (취소 {canceledCount}건 제외)</span>}
                             </td>
-                            <td className="num">{totalAmount.toLocaleString()}원</td>
+                            <td className="num">{pageAmount.toLocaleString()}원</td>
                             <td />
                         </tr>
                     </tfoot>
                 )}
             </table>
+
+            {page && <Pagination page={page.page} totalPages={page.totalPages} onChange={handlePageChange} />}
 
             {shipping && (
                 <ConfirmDialog
