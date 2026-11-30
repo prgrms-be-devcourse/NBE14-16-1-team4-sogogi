@@ -329,7 +329,8 @@ class OrderControllerTest {
         em.flush();
 
         mockMvc.perform(delete("/api/orders/{id}", order.getId()))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_ALREADY_CANCELED"));
     }
 
     @Test

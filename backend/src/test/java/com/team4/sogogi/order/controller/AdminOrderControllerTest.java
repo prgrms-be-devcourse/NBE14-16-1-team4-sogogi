@@ -3,6 +3,7 @@ package com.team4.sogogi.order.controller;
 import com.team4.sogogi.order.domain.DeliveryPolicy;
 import com.team4.sogogi.order.domain.Order;
 import com.team4.sogogi.order.domain.OrderItem;
+import com.team4.sogogi.order.domain.OrderStatus;
 import com.team4.sogogi.product.domain.Product;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -116,6 +118,107 @@ class AdminOrderControllerTest {
     @Test
     void 배송일_형식이_틀리면_400() throws Exception {
         mockMvc.perform(get("/api/admin/orders").param("deliveryDate", "2026-13-40"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
+
+    private static String statusBody(String status) {
+        return """
+                { "status": "%s" }
+                """.formatted(status);
+    }
+
+    // 이 테스트는 관리자 상태 변경 API만 검증하므로, 다른 API(취소 등)를 거치지 않고 DB 값을 직접 바꿔 준비한다.
+    private void forceStatus(Order order, OrderStatus status) {
+        em.createQuery("update Order o set o.status = :status where o.id = :id")
+                .setParameter("status", status)
+                .setParameter("id", order.getId())
+                .executeUpdate();
+        em.clear();
+    }
+
+    @Test
+    void 주문_상태를_SHIPPED로_바꾸면_고객_조회에도_반영된다() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+
+        mockMvc.perform(put("/api/admin/orders/{id}/status", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(statusBody("SHIPPED")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderId").value(order.getId()))
+                .andExpect(jsonPath("$.status").value("SHIPPED"));
+
+        em.flush();
+        em.clear();
+
+        mockMvc.perform(get("/api/orders").param("email", "a@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].orderId").value(order.getId()))
+                .andExpect(jsonPath("$[0].status").value("SHIPPED"));
+    }
+
+    @Test
+    void 취소된_주문의_상태를_바꾸면_409() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+        forceStatus(order, OrderStatus.CANCELED);
+
+        mockMvc.perform(put("/api/admin/orders/{id}/status", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(statusBody("SHIPPED")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_ALREADY_CANCELED"));
+    }
+
+    @Test
+    void 이미_배송된_주문을_다시_바꾸면_409() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+        forceStatus(order, OrderStatus.SHIPPED);
+
+        mockMvc.perform(put("/api/admin/orders/{id}/status", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(statusBody("SHIPPED")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_ALREADY_SHIPPED"));
+    }
+
+    @Test
+    void SHIPPED_외의_상태로_바꾸면_409() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+
+        mockMvc.perform(put("/api/admin/orders/{id}/status", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(statusBody("CANCELED")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_ORDER_STATUS_TRANSITION"));
+    }
+
+    @Test
+    void 없는_주문의_상태를_바꾸면_404() throws Exception {
+        mockMvc.perform(put("/api/admin/orders/{id}/status", 999999L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(statusBody("SHIPPED")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+    }
+
+    @Test
+    void 상태가_없으면_400() throws Exception {
+        mockMvc.perform(put("/api/admin/orders/{id}/status", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
+
+    @Test
+    void 없는_상태값이면_400() throws Exception {
+        mockMvc.perform(put("/api/admin/orders/{id}/status", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(statusBody("DELIVERED")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
     }

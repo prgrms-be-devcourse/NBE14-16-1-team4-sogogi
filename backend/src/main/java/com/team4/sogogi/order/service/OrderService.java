@@ -46,6 +46,15 @@ public class OrderService {
                 .toList();
     }
 
+    /** 관리자: 주문 배송 상태 변경 (ORDERED → SHIPPED). 변경 감지로 저장된다. */
+    @Transactional
+    public OrderResponse changeStatus(Long orderId, OrderStatus status) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND, "id=" + orderId));
+        order.changeStatus(status);
+        return OrderResponse.from(order);
+    }
+
     /**
      * 같은 이메일 + 같은 배송일 + ORDERED 주문이 있으면 그 주문에 합치고(같은 상품은 수량 합산),
      * 없으면 새 주문을 만든다. 취소·배송된 주문에는 합치지 않는다.

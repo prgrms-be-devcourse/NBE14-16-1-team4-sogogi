@@ -19,7 +19,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,8 +96,22 @@ public class Order extends BaseTimeEntity {
         this.postcode = postcode;
     }
 
-    public void changeStatus(OrderStatus status) {
-        this.status = status;
+    /**
+     * 관리자 상태 변경. 허용 전이는 ORDERED → SHIPPED 하나뿐이다.
+     * 취소된 주문, 이미 배송된 주문, 그 밖의 전이는 409로 막는다.
+     */
+    public void changeStatus(OrderStatus target) {
+        if (this.status == OrderStatus.CANCELED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELED, "id=" + id);
+        }
+        if (this.status == OrderStatus.SHIPPED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_SHIPPED, "id=" + id);
+        }
+        if (target != OrderStatus.SHIPPED) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION,
+                    this.status + " → " + target);
+        }
+        this.status = target;
     }
 
     public int getTotalPrice() {
@@ -112,9 +125,12 @@ public class Order extends BaseTimeEntity {
         return List.copyOf(orderItems);
     }
 
-    // 배송 전(ORDERED)만 수정·취소할 수 있다.
+    // 배송 전(ORDERED)만 수정·취소할 수 있다. 취소된 주문과 배송된 주문은 서로 다른 에러로 알린다.
     private void check() {
-        if (status != OrderStatus.ORDERED) {
+        if (status == OrderStatus.CANCELED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELED, "id=" + id);
+        }
+        if (status == OrderStatus.SHIPPED) {
             throw new BusinessException(ErrorCode.ORDER_ALREADY_SHIPPED, "id=" + id);
         }
     }
