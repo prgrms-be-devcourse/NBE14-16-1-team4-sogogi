@@ -1,0 +1,115 @@
+.my-orders {
+    padding: 24px 16px;
+    text-align: left;
+}
+
+.my-orders h2 {
+    margin: 0 0 16px;
+}
+
+.my-orders__search {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.my-orders__search input {
+    flex: 1;
+    max-width: 360px;
+    font: inherit;
+    font-size: 15px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text-h);
+}
+
+.my-orders button {
+    font: inherit;
+    font-size: 15px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-h);
+    cursor: pointer;
+}
+
+.my-orders button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.my-orders button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.my-orders button.danger {
+    border-color: #e5484d;
+    color: #e5484d;
+}
+
+.my-orders .modal button.danger {
+    background: #e5484d;
+    color: #fff;
+}
+
+.my-orders .empty {
+    color: var(--text);
+}
+
+.order-card {
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-h);
+}
+
+.order-card p,
+.order-card ul {
+    margin: 4px 0;
+}
+
+.order-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.order-card .status {
+    font-size: 14px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+.order-card.shipped .status {
+    background: var(--code-bg);
+    color: var(--text);
+}
+
+.order-card.canceled {
+    opacity: 0.6;
+}
+
+.order-card.canceled .status {
+    background: rgba(229, 72, 77, 0.1);
+    color: #e5484d;
+}
+
+.order-card .total {
+    font-weight: 600;
+}
+
+.order-card__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
