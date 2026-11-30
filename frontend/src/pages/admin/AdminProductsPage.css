@@ -96,7 +96,7 @@
 }
 
 /* 마지막(매출) 칸만 에스프레소로 강조 */
-.admin-stats li:last-child {
+.admin-stats:not(.admin-stats--filter) li:last-child {
     background: var(--espresso);
     border-color: var(--espresso);
     color: #f4ece0;
@@ -111,7 +111,7 @@
     color: var(--accent);
 }
 
-.admin-stats li:last-child span {
+.admin-stats:not(.admin-stats--filter) li:last-child span {
     color: var(--gold);
 }
 
