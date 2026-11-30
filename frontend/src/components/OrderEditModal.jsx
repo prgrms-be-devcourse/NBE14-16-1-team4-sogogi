@@ -35,7 +35,8 @@ export default function OrderEditModal({ order, onSubmit, onClose }) {
     }
 
     return (
-        <div className="modal-backdrop" onClick={onClose}>
+        // 저장 중에는 바깥을 눌러도 닫히지 않는다. (닫히면 실패 메시지를 보여 줄 곳이 없다)
+        <div className="modal-backdrop" onClick={submitting ? undefined : onClose}>
             <div className="modal" role="dialog" aria-modal="true" aria-labelledby="order-edit-title" onClick={(e) => e.stopPropagation()}>
                 <h2 id="order-edit-title">주문 수정 (주문번호 {order.orderId})</h2>
 

@@ -16,7 +16,8 @@ export default function ConfirmDialog({ title, message, confirmLabel = '확인',
     }
 
     return (
-        <div className="modal-backdrop" onClick={onClose}>
+        // 처리 중에는 바깥을 눌러도 닫히지 않는다. (닫히면 실패 메시지를 보여 줄 곳이 없다)
+        <div className="modal-backdrop" onClick={pending ? undefined : onClose}>
             <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()}>
                 <h2 id="confirm-title">{title}</h2>
                 <p>{message}</p>

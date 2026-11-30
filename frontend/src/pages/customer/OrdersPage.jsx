@@ -13,6 +13,7 @@ const STATUS_LABEL = {
 
 export default function OrdersPage() {
     const [email, setEmail] = useState('')        // 입력한 이메일
+    const [searchedEmail, setSearchedEmail] = useState('') // 마지막으로 조회에 성공한 이메일
     const [orders, setOrders] = useState(null)    // 조회한 주문 목록 (null = 아직 조회 안 함)
     const [loading, setLoading] = useState(false) // 불러오는 중인지
     const [error, setError] = useState('')        // 에러 메시지
@@ -20,15 +21,23 @@ export default function OrdersPage() {
     const [dialog, setDialog] = useState(null)
 
     // 조회 버튼을 누르면 이메일로 내 주문을 불러온다.
+    // 이전 이메일의 주문이 남아 보이지 않도록 시작할 때 목록을 비운다.
     const handleSearch = (e) => {
         e.preventDefault()
         setLoading(true)
         setError('')
+        setOrders(null)
         getOrders(email)
-            .then(setOrders)
+            .then((data) => {
+                setOrders(data)
+                setSearchedEmail(email)
+            })
             .catch((err) => setError(err.message))
             .finally(() => setLoading(false))
     }
+
+    // 수정·취소가 실패하면(예: 그사이 배송됨 → 409) 서버의 실제 상태로 목록을 다시 불러온다.
+    const refreshOrders = () => getOrders(searchedEmail).then(setOrders).catch(() => {})
 
     const closeDialog = () => setDialog(null)
 
@@ -38,13 +47,23 @@ export default function OrdersPage() {
         closeDialog()
     }
 
-    // 실패하면 모달이 에러 메시지를 보여 주도록 예외를 그대로 던진다.
+    // 실패하면 목록을 새로 고치고, 모달이 에러 메시지를 보여 주도록 예외를 그대로 던진다.
     const handleUpdate = async (input) => {
-        replaceOrder(await updateOrder(dialog.order.orderId, input))
+        try {
+            replaceOrder(await updateOrder(dialog.order.orderId, input))
+        } catch (err) {
+            refreshOrders()
+            throw err
+        }
     }
 
     const handleCancel = async () => {
-        replaceOrder(await cancelOrder(dialog.order.orderId))
+        try {
+            replaceOrder(await cancelOrder(dialog.order.orderId))
+        } catch (err) {
+            refreshOrders()
+            throw err
+        }
     }
 
     return (
