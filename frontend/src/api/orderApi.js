@@ -14,3 +14,7 @@ export function updateOrder(id, order) {
 export function cancelOrder(id) {
     return client.delete(`/orders/${id}`).then((res) => res.data)
 }
+
+export function createOrder(order) {
+    return client.post('/orders', order).then((res) => res.data)
+}

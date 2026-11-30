@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getProducts } from '../../api/productApi.js'
+import { createOrder } from '../../api/orderApi.js'
 import ProductList from '../../components/ProductList.jsx'
+import CartSummary from '../../components/CartSummary.jsx'
+import OrderForm from '../../components/OrderForm.jsx'
 import './ProductsPage.css'
 
 export default function ProductsPage() {
@@ -32,6 +35,32 @@ export default function ProductsPage() {
         })
     }
 
+    const increase = (productId) => {
+        setCart((prev) => prev.map((item) =>
+            item.product.id === productId ? { ...item, quantity: item.quantity + 1 } : item))
+    }
+
+    // 1개에서 줄이면 목록에서 뺀다.
+    const decrease = (productId) => {
+        setCart((prev) => prev
+            .map((item) => item.product.id === productId ? { ...item, quantity: item.quantity - 1 } : item)
+            .filter((item) => item.quantity > 0))
+    }
+
+    const remove = (productId) => {
+        setCart((prev) => prev.filter((item) => item.product.id !== productId))
+    }
+
+    // 주문 성공 시 장바구니를 비우고, 서버가 돌려준 주문을 OrderForm에 넘긴다.
+    const handleOrder = async (form) => {
+        const order = await createOrder({
+            ...form,
+            items: cart.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+        })
+        setCart([])
+        return order
+    }
+
     return (
         <div className="order-page">
             <section>
@@ -43,18 +72,8 @@ export default function ProductsPage() {
 
             <aside className="order-summary">
                 <h2>Summary</h2>
-                {/* TODO(#29): 수량 변경, 총금액, 주문 폼, 결제하기 */}
-                {cart.length === 0 ? (
-                    <p className="empty">담은 상품이 없습니다.</p>
-                ) : (
-                    <ul>
-                        {cart.map((item) => (
-                            <li key={item.product.id}>
-                                {item.product.name} x {item.quantity}
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onRemove={remove} />
+                <OrderForm disabled={cart.length === 0} onSubmit={handleOrder} />
             </aside>
         </div>
     )
