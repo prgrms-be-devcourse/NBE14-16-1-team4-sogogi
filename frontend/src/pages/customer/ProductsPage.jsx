@@ -70,6 +70,20 @@ export default function ProductsPage() {
 
     return (
         <div className="order-page">
+            {/* 상단 배너: 격자 무늬 + 동그라미 (카페 이름 Grids & Circles) */}
+            <section className="hero">
+                <div className="hero-text">
+                    <p className="hero-eyebrow">Grids &amp; Circles · Single Origin</p>
+                    <h1>산지의 개성을 그대로 담은 원두</h1>
+                    <p>
+                        오후 2시 전 주문은 당일, 이후 주문은 다음 날 배송이 시작돼요.
+                        <br />
+                        같은 날 여러 번 주문해도 한 번에 모아 보내 드려요.
+                    </p>
+                </div>
+                <img className="hero-bean" src="/images/products/default.svg" alt="" />
+            </section>
+
             <section>
                 <h2>상품 목록</h2>
                 {loading && <p className="empty">상품을 불러오는 중...</p>}
@@ -77,10 +91,13 @@ export default function ProductsPage() {
                 {!loading && !error && <ProductList products={products} onAdd={addToCart} disabled={ordering} />}
             </section>
 
-            <aside className="order-summary">
-                <h2>Summary</h2>
-                <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onRemove={remove} disabled={ordering} />
-                <OrderForm disabled={cart.length === 0} submitting={ordering} onSubmit={handleOrder} />
+            {/* 제목은 카드 밖에 두어 왼쪽 '상품 목록'과 제목·카드 높이를 맞춘다. */}
+            <aside className="order-summary-col">
+                <h2>주문 요약</h2>
+                <div className="order-summary">
+                    <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onRemove={remove} disabled={ordering} />
+                    <OrderForm disabled={cart.length === 0} submitting={ordering} onSubmit={handleOrder} />
+                </div>
             </aside>
         </div>
     )
