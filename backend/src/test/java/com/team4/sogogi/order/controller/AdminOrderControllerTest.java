@@ -128,7 +128,7 @@ class AdminOrderControllerTest {
                 """.formatted(status);
     }
 
-    // 취소 API가 아직 없어서 테스트에서는 DB 값을 직접 바꾼다.
+    // 이 테스트는 관리자 상태 변경 API만 검증하므로, 다른 API(취소 등)를 거치지 않고 DB 값을 직접 바꿔 준비한다.
     private void forceStatus(Order order, OrderStatus status) {
         em.createQuery("update Order o set o.status = :status where o.id = :id")
                 .setParameter("status", status)
