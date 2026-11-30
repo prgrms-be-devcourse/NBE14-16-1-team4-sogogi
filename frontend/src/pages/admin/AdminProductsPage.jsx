@@ -3,6 +3,7 @@ import { getProducts, createProduct, updateProduct, deleteProduct } from '../../
 import ProductFormModal from '../../components/admin/ProductFormModal.jsx'
 import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx'
 import './AdminProductsPage.css'
+import { productImage } from '../../utils/productImage.js'
 
 export default function AdminProductsPage() {
     const [products, setProducts] = useState([])
@@ -39,10 +40,24 @@ export default function AdminProductsPage() {
         closeDialog()
     }
 
+    // 표 위 요약 카드
+    const prices = products.map((p) => p.price)
+    const won = (n) => `${n.toLocaleString()}원`
+    const stats = products.length === 0 ? [] : [
+        { label: '등록 상품', value: `${products.length}종` },
+        { label: '최저가', value: won(Math.min(...prices)) },
+        { label: '최고가', value: won(Math.max(...prices)) },
+        { label: '평균가', value: won(Math.round(prices.reduce((a, b) => a + b, 0) / prices.length)) },
+    ]
+
     return (
         <section className="admin-products">
             <div className="admin-products__header">
-                <h1>상품 관리</h1>
+                <div>
+                    <p className="admin-eyebrow">Products</p>
+                    <h1>상품 관리</h1>
+                    <p className="admin-subtitle">판매할 원두를 등록하고 가격·설명을 관리해요</p>
+                </div>
                 <button type="button" className="primary" onClick={() => setDialog({ type: 'create' })}>
                     + 상품 등록
                 </button>
@@ -50,14 +65,25 @@ export default function AdminProductsPage() {
 
             {loadError && <p className="error-message" role="alert">{loadError}</p>}
 
+            {!loading && products.length > 0 && (
+                <ul className="admin-stats">
+                    {stats.map((stat) => (
+                        <li key={stat.label}>
+                            <span>{stat.label}</span>
+                            <strong>{stat.value}</strong>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
             <table className="admin-table">
                 <thead>
                     <tr>
-                        <th>ID</th>
+                        <th className="id">ID</th>
                         <th>상품명</th>
                         <th>카테고리</th>
                         <th className="num">가격</th>
-                        <th>관리</th>
+                        <th className="actions">관리</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -68,9 +94,21 @@ export default function AdminProductsPage() {
                     ) : (
                         products.map((product) => (
                             <tr key={product.id}>
-                                <td>{product.id}</td>
-                                <td>{product.name}</td>
-                                <td>{product.category}</td>
+                                <td className="id">{product.id}</td>
+                                <td className="name">
+                                    <div className="product-cell">
+                                        <img src={productImage(product.id)} alt="" />
+                                        <div className="product-cell__text">
+                                            {product.name}
+                                            {product.description && (
+                                                <span className="product-cell__desc" title={product.description}>
+                                                    {product.description}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span className="tag">{product.category}</span></td>
                                 <td className="num">{product.price.toLocaleString()}원</td>
                                 <td className="actions">
                                     <button type="button" onClick={() => setDialog({ type: 'edit', product })}>수정</button>

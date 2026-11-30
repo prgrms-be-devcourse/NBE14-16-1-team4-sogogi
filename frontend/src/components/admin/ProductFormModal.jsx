@@ -33,6 +33,7 @@ export default function ProductFormModal({ product, onSubmit, onClose }) {
     return (
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal" role="dialog" aria-modal="true" aria-labelledby="product-form-title" onClick={(e) => e.stopPropagation()}>
+                <p className="modal-eyebrow">{isEdit ? 'Edit Product' : 'New Product'}</p>
                 <h2 id="product-form-title">{isEdit ? `상품 수정 (ID ${product.id})` : '상품 등록'}</h2>
 
                 {/* 서버 검증 메시지를 그대로 보여 주려고 브라우저 검증은 끈다 */}

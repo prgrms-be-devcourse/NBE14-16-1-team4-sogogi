@@ -53,6 +53,16 @@ export default function AdminOrdersPage() {
     const activeOrders = orders.filter((o) => o.status !== 'CANCELED')
     const canceledCount = orders.length - activeOrders.length
     const totalAmount = activeOrders.reduce((sum, o) => sum + o.totalPrice, 0)
+    const shippedCount = orders.filter((o) => o.status === 'SHIPPED').length
+    const readyCount = activeOrders.length - shippedCount
+
+    // 표 위 요약 카드 (취소 제외 기준)
+    const stats = [
+        { label: '주문', value: `${activeOrders.length}건` },
+        { label: STATUS_LABEL.ORDERED, value: `${readyCount}건` },
+        { label: STATUS_LABEL.SHIPPED, value: `${shippedCount}건` },
+        { label: '매출', value: `${totalAmount.toLocaleString()}원` },
+    ]
 
     const handleStatusChange = (order, status) => {
         // 서버가 허용하는 전이는 ORDERED → SHIPPED 하나뿐이다.
@@ -78,7 +88,11 @@ export default function AdminOrdersPage() {
     return (
         <section className="admin-products admin-orders">
             <div className="admin-products__header">
-                <h1>주문 관리</h1>
+                <div>
+                    <p className="admin-eyebrow">Orders</p>
+                    <h1>주문 관리</h1>
+                    <p className="admin-subtitle">배송일별 주문을 확인하고 배송 완료로 바꿔요</p>
+                </div>
                 <label className="admin-orders__date">
                     배송일
                     <input
@@ -91,10 +105,21 @@ export default function AdminOrdersPage() {
 
             {result.error && !loading && <p className="error-message" role="alert">{result.error}</p>}
 
+            {deliveryDate && !loading && (
+                <ul className="admin-stats">
+                    {stats.map((stat) => (
+                        <li key={stat.label}>
+                            <span>{stat.label}</span>
+                            <strong>{stat.value}</strong>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
             <table className="admin-table">
                 <thead>
                     <tr>
-                        <th>주문번호</th>
+                        <th className="id">주문번호</th>
                         <th>이메일</th>
                         <th>상품</th>
                         <th>배송지</th>
@@ -112,11 +137,11 @@ export default function AdminOrdersPage() {
                     ) : (
                         orders.map((order) => (
                             <tr key={order.orderId} className={order.status.toLowerCase()}>
-                                <td>{order.orderId}</td>
-                                <td>{order.email}</td>
-                                <td>{summarizeItems(order.items)}</td>
-                                <td>{order.address} ({order.postcode})</td>
-                                <td className="num">{order.totalPrice.toLocaleString()}원</td>
+                                <td className="id">#{order.orderId}</td>
+                                <td className="email">{order.email}</td>
+                                <td className="name">{summarizeItems(order.items)}</td>
+                                <td className="address">{order.address} <span>({order.postcode})</span></td>
+                                <td className="num price">{order.totalPrice.toLocaleString()}원</td>
                                 <td>
                                     {/* 배송 준비중일 때만 바꿀 수 있다. 취소는 고객만 한다. */}
                                     <select

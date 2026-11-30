@@ -3,41 +3,105 @@
 .admin-orders__date {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    color: var(--text-h);
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--accent);
 }
 
 .admin-orders__date input,
 .admin-orders .status-select {
     font: inherit;
     font-size: 15px;
-    padding: 6px 10px;
+    font-weight: 400;
+    letter-spacing: normal;
+    padding: 8px 12px;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg);
+    border-radius: 2px;
+    background: #fff;
     color: var(--text-h);
 }
 
-.admin-orders .status-select:disabled {
-    opacity: 0.7;
+.admin-orders__date input:focus,
+.admin-orders .status-select:focus {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 1px;
 }
 
+/* ---------- 표 칸 ---------- */
+.admin-orders .email {
+    font-size: 14px;
+    color: var(--text);
+    white-space: nowrap;   /* 'claude-' 처럼 하이픈에서 꺾이지 않게 */
+}
+
+/* 상품 요약은 길어서 굵기를 낮춘다 */
+.admin-orders td.name {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.admin-orders .address {
+    font-size: 14px;
+    color: var(--text);
+}
+
+.admin-orders .address span {
+    white-space: nowrap;
+}
+
+.admin-orders .price {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* 상태 select: 상태마다 색을 달리해 한눈에 구분 */
+.admin-orders .status-select {
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-orders tr.ordered .status-select {
+    border-color: var(--accent-border);
+    color: var(--accent);
+    background: #fff;
+}
+
+.admin-orders tr.shipped .status-select {
+    border-color: var(--espresso);
+    background: var(--espresso);
+    color: #f4ece0;
+}
+
+.admin-orders .status-select:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+/* 취소 주문: 줄 전체를 흐리게, 금액만 취소선 */
 .admin-orders tr.canceled td {
     color: var(--text);
+    opacity: 0.6;
+}
+
+.admin-orders tr.canceled .price {
     text-decoration: line-through;
 }
 
-/* 상태 칸까지 줄이 그어지면 읽기 어려워서 select는 제외 */
-.admin-orders tr.canceled td:last-child {
-    text-decoration: none;
+.admin-orders tr.canceled .status-select {
+    border-color: rgba(166, 50, 50, 0.35);
+    color: #a63232;
 }
 
 .admin-orders tfoot td {
     font-weight: 600;
     color: var(--text-h);
+    background: var(--code-bg);
     border-bottom: none;
-    border-top: 2px solid var(--border);
+    border-top: 1px solid var(--border);
 }
 
 .admin-orders .muted {
