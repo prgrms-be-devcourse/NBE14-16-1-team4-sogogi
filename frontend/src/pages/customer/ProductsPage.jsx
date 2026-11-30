@@ -11,6 +11,7 @@ export default function ProductsPage() {
     const [loading, setLoading] = useState(true)   // 불러오는 중인지
     const [error, setError] = useState('')         // 에러 메시지
     const [cart, setCart] = useState([])           // 장바구니: [{ product, quantity }]
+    const [ordering, setOrdering] = useState(false) // 주문 요청 중인지 (요청 중에는 장바구니 수정을 막는다)
 
     // 화면이 처음 열릴 때 상품 목록을 한 번 불러온다.
     useEffect(() => {
@@ -52,13 +53,19 @@ export default function ProductsPage() {
     }
 
     // 주문 성공 시 장바구니를 비우고, 서버가 돌려준 주문을 OrderForm에 넘긴다.
+    // 요청 중에는 장바구니를 바꾸지 못하게 막아, 보낸 주문 내용과 비우는 장바구니가 어긋나지 않게 한다.
     const handleOrder = async (form) => {
-        const order = await createOrder({
-            ...form,
-            items: cart.map(({ product, quantity }) => ({ productId: product.id, quantity })),
-        })
-        setCart([])
-        return order
+        setOrdering(true)
+        try {
+            const order = await createOrder({
+                ...form,
+                items: cart.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+            })
+            setCart([])
+            return order
+        } finally {
+            setOrdering(false)
+        }
     }
 
     return (
@@ -67,13 +74,13 @@ export default function ProductsPage() {
                 <h2>상품 목록</h2>
                 {loading && <p className="empty">상품을 불러오는 중...</p>}
                 {error && <p className="error-message" role="alert">{error}</p>}
-                {!loading && !error && <ProductList products={products} onAdd={addToCart} />}
+                {!loading && !error && <ProductList products={products} onAdd={addToCart} disabled={ordering} />}
             </section>
 
             <aside className="order-summary">
                 <h2>Summary</h2>
-                <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onRemove={remove} />
-                <OrderForm disabled={cart.length === 0} onSubmit={handleOrder} />
+                <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onRemove={remove} disabled={ordering} />
+                <OrderForm disabled={cart.length === 0} submitting={ordering} onSubmit={handleOrder} />
             </aside>
         </div>
     )

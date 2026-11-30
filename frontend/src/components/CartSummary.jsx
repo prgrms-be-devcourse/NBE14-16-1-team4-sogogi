@@ -1,5 +1,6 @@
 // 장바구니 목록. 수량 +/-, 빼기, 총금액을 보여 준다. 상태 변경은 부모(ProductsPage)가 한다.
-export default function CartSummary({ cart, onIncrease, onDecrease, onRemove }) {
+// disabled: 주문 요청 중에는 장바구니를 바꾸지 못하게 버튼을 막는다.
+export default function CartSummary({ cart, onIncrease, onDecrease, onRemove, disabled }) {
     if (cart.length === 0) {
         return <p className="empty">담은 상품이 없습니다.</p>
     }
@@ -13,12 +14,12 @@ export default function CartSummary({ cart, onIncrease, onDecrease, onRemove }) 
                     <li key={product.id} className="cart-item">
                         <span className="cart-name">{product.name}</span>
                         <div className="cart-quantity">
-                            <button type="button" onClick={() => onDecrease(product.id)} aria-label={`${product.name} 수량 줄이기`}>-</button>
+                            <button type="button" onClick={() => onDecrease(product.id)} disabled={disabled} aria-label={`${product.name} 수량 줄이기`}>-</button>
                             <span>{quantity}</span>
-                            <button type="button" onClick={() => onIncrease(product.id)} aria-label={`${product.name} 수량 늘리기`}>+</button>
+                            <button type="button" onClick={() => onIncrease(product.id)} disabled={disabled} aria-label={`${product.name} 수량 늘리기`}>+</button>
                         </div>
                         <span className="cart-price">{(product.price * quantity).toLocaleString()}원</span>
-                        <button type="button" onClick={() => onRemove(product.id)} aria-label={`${product.name} 빼기`}>x</button>
+                        <button type="button" onClick={() => onRemove(product.id)} disabled={disabled} aria-label={`${product.name} 빼기`}>x</button>
                     </li>
                 ))}
             </ul>

@@ -3,12 +3,12 @@ import { useState } from 'react'
 const EMPTY_FORM = { email: '', address: '', postcode: '' }
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// 주문 폼. 입력·프론트 검증·요청 중 상태·결과 메시지를 관리하고, 실제 주문은 onSubmit(부모)에 맡긴다.
-export default function OrderForm({ disabled, onSubmit }) {
+// 주문 폼. 입력·프론트 검증·결과 메시지를 관리하고, 실제 주문은 onSubmit(부모)에 맡긴다.
+// 요청 중 상태(submitting)는 장바구니도 함께 막아야 해서 부모(ProductsPage)가 관리한다.
+export default function OrderForm({ disabled, submitting, onSubmit }) {
     const [form, setForm] = useState(EMPTY_FORM)
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
-    const [submitting, setSubmitting] = useState(false)
 
     const handleChange = (e) => {
         const { name, value } = e.target
@@ -16,11 +16,11 @@ export default function OrderForm({ disabled, onSubmit }) {
     }
 
     // 서버에 보내기 전에 프론트에서 막을 수 있는 실수를 먼저 알려 준다.
-    const validate = () => {
-        if (!form.email.trim() || !form.address.trim() || !form.postcode.trim()) {
+    const validate = (input) => {
+        if (!input.email || !input.address || !input.postcode) {
             return '이메일, 주소, 우편번호를 모두 입력해 주세요.'
         }
-        if (!EMAIL_PATTERN.test(form.email.trim())) {
+        if (!EMAIL_PATTERN.test(input.email)) {
             return '이메일 형식이 올바르지 않습니다.'
         }
         return ''
@@ -31,21 +31,25 @@ export default function OrderForm({ disabled, onSubmit }) {
         setError('')
         setSuccess('')
 
-        const message = validate()
+        // 검사한 값과 보내는 값이 같도록, 앞뒤 공백을 한 번 제거한 값으로 검사와 전송을 모두 한다.
+        const trimmed = {
+            email: form.email.trim(),
+            address: form.address.trim(),
+            postcode: form.postcode.trim(),
+        }
+
+        const message = validate(trimmed)
         if (message) {
             setError(message)
             return
         }
 
-        setSubmitting(true)   // 요청 중에는 버튼을 막아 주문이 중복되지 않게 한다.
         try {
-            const order = await onSubmit(form)
+            const order = await onSubmit(trimmed)
             setSuccess(`주문이 완료되었습니다. (주문번호 ${order.orderId}, 배송일 ${order.deliveryDate})`)
             setForm(EMPTY_FORM)
         } catch (err) {
             setError(err.message)   // 서버 메시지 (400 입력 오류, 404 없는 상품 등)
-        } finally {
-            setSubmitting(false)
         }
     }
 
