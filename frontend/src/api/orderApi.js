@@ -18,3 +18,13 @@ export function cancelOrder(id) {
 export function createOrder(order) {
     return client.post('/orders', order).then((res) => res.data)
 }
+
+// 관리자 주문 API (백엔드 AdminOrderController: /api/admin/orders)
+
+export function getAdminOrders(deliveryDate) {
+    return client.get('/admin/orders', { params: { deliveryDate } }).then((res) => res.data)
+}
+
+export function changeOrderStatus(id, status) {
+    return client.put(`/admin/orders/${id}/status`, { status }).then((res) => res.data)
+}
