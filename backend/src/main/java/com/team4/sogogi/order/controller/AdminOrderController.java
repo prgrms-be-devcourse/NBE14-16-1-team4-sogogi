@@ -1,13 +1,18 @@
 package com.team4.sogogi.order.controller;
 
 import com.team4.sogogi.order.dto.OrderResponse;
+import com.team4.sogogi.order.dto.OrderStatusChangeRequest;
 import com.team4.sogogi.order.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,5 +38,15 @@ public class AdminOrderController {
             LocalDate deliveryDate
     ) {
         return orderService.findByDeliveryDate(deliveryDate);
+    }
+
+    @Operation(summary = "주문 배송 상태 변경",
+            description = "허용 전이는 ORDERED → SHIPPED 입니다. 취소·배송된 주문이나 그 밖의 전이는 409, 없는 주문은 404.")
+    @PutMapping("/{id}/status")
+    public OrderResponse changeStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody OrderStatusChangeRequest request
+    ) {
+        return orderService.changeStatus(id, request.status());
     }
 }

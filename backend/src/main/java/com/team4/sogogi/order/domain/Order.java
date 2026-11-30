@@ -1,6 +1,8 @@
 package com.team4.sogogi.order.domain;
 
 import com.team4.sogogi.global.common.BaseTimeEntity;
+import com.team4.sogogi.global.exception.BusinessException;
+import com.team4.sogogi.global.exception.ErrorCode;
 import com.team4.sogogi.product.domain.Product;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -94,8 +96,22 @@ public class Order extends BaseTimeEntity {
         this.postcode = postcode;
     }
 
-    public void changeStatus(OrderStatus status) {
-        this.status = status;
+    /**
+     * 관리자 상태 변경. 허용 전이는 ORDERED → SHIPPED 하나뿐이다.
+     * 취소된 주문, 이미 배송된 주문, 그 밖의 전이는 409로 막는다.
+     */
+    public void changeStatus(OrderStatus target) {
+        if (this.status == OrderStatus.CANCELED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELED, "id=" + id);
+        }
+        if (this.status == OrderStatus.SHIPPED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_SHIPPED, "id=" + id);
+        }
+        if (target != OrderStatus.SHIPPED) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION,
+                    this.status + " → " + target);
+        }
+        this.status = target;
     }
 
     public int getTotalPrice() {

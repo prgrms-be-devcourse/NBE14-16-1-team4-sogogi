@@ -28,6 +28,8 @@ public enum ErrorCode {
 
     // 409 Conflict: 상태 충돌
     ORDER_ALREADY_SHIPPED(HttpStatus.CONFLICT, "이미 배송된 주문은 수정·취소할 수 없습니다."),
+    ORDER_ALREADY_CANCELED(HttpStatus.CONFLICT, "취소된 주문은 상태를 변경할 수 없습니다."),
+    INVALID_ORDER_STATUS_TRANSITION(HttpStatus.CONFLICT, "허용되지 않는 주문 상태 변경입니다."),
     PRODUCT_HAS_ORDERS(HttpStatus.CONFLICT, "주문 이력이 있는 상품은 삭제할 수 없습니다."),
 
     // 500 Internal Server Error: 예상하지 못한 예외
