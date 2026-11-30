@@ -27,3 +27,14 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:sogogi_test
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
