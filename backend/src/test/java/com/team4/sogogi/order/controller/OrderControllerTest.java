@@ -2,6 +2,7 @@ package com.team4.sogogi.order.controller;
 
 import com.team4.sogogi.order.domain.Order;
 import com.team4.sogogi.order.domain.OrderItem;
+import com.team4.sogogi.order.domain.OrderStatus;
 import com.team4.sogogi.product.domain.Product;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -207,6 +210,133 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].items[0].name").value("A"));
+    }
+
+    /**
+     * 주문 수정 요청 JSON을 만든다.
+     */
+    private static String updateBody(String address, long productId, int quantity) {
+        return """
+                {
+                  "address": "%s",
+                  "postcode": "12345",
+                  "items": [{ "productId": %d, "quantity": %d }]
+                }
+                """.formatted(address, productId, quantity);
+    }
+
+    private Order saveShippedOrder(Product product) {
+        Order order = saveOrder(EMAIL, product, 1);
+        order.changeStatus(OrderStatus.SHIPPED);
+        em.flush();
+        return order;
+    }
+
+    @Test
+    void 배송_전_주문은_배송지와_수량이_수정된다() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder(EMAIL, product, 1);
+
+        mockMvc.perform(put("/api/orders/{id}", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("부산시 해운대구", product.getId(), 3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.address").value("부산시 해운대구"))
+                .andExpect(jsonPath("$.postcode").value("12345"))
+                .andExpect(jsonPath("$.items[0].quantity").value(3))
+                .andExpect(jsonPath("$.totalPrice").value(15000))
+                .andExpect(jsonPath("$.status").value("ORDERED"));
+    }
+
+    @Test
+    void 배송된_주문을_수정하면_409() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveShippedOrder(product);
+
+        mockMvc.perform(put("/api/orders/{id}", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("부산", product.getId(), 3)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_ALREADY_SHIPPED"));
+    }
+
+    @Test
+    void 주문에_없는_상품_수량을_바꾸면_400() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Product other = saveProduct("B", 6000);
+        Order order = saveOrder(EMAIL, product, 1);
+
+        mockMvc.perform(put("/api/orders/{id}", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("부산", other.getId(), 3)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
+
+    @Test
+    void 수정시_주소가_비었으면_400() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder(EMAIL, product, 1);
+
+        mockMvc.perform(put("/api/orders/{id}", order.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(" ", product.getId(), 1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("address: 주소는 필수입니다."));
+    }
+
+    @Test
+    void 없는_주문을_수정하면_404() throws Exception {
+        Product product = saveProduct("A", 5000);
+
+        mockMvc.perform(put("/api/orders/{id}", Long.MAX_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("부산", product.getId(), 1)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+    }
+
+    @Test
+    void 배송_전_주문은_취소되고_조회하면_CANCELED() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder(EMAIL, product, 1);
+
+        mockMvc.perform(delete("/api/orders/{id}", order.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELED"));
+
+        // 행을 지우지 않으므로 내 주문 조회에 "취소됨"으로 남는다
+        mockMvc.perform(get("/api/orders").param("email", EMAIL))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].status").value("CANCELED"));
+    }
+
+    @Test
+    void 배송된_주문을_취소하면_409() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveShippedOrder(product);
+
+        mockMvc.perform(delete("/api/orders/{id}", order.getId()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_ALREADY_SHIPPED"));
+    }
+
+    @Test
+    void 이미_취소된_주문을_다시_취소하면_409() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order order = saveOrder(EMAIL, product, 1);
+        order.cancel();
+        em.flush();
+
+        mockMvc.perform(delete("/api/orders/{id}", order.getId()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void 없는_주문을_취소하면_404() throws Exception {
+        mockMvc.perform(delete("/api/orders/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
     }
 
 }
