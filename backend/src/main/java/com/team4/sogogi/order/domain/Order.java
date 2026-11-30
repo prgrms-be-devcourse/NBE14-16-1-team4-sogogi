@@ -1,6 +1,8 @@
 package com.team4.sogogi.order.domain;
 
 import com.team4.sogogi.global.common.BaseTimeEntity;
+import com.team4.sogogi.global.exception.BusinessException;
+import com.team4.sogogi.global.exception.ErrorCode;
 import com.team4.sogogi.product.domain.Product;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -16,6 +18,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -107,5 +110,34 @@ public class Order extends BaseTimeEntity {
     // 밖에서 목록을 직접 바꾸지 못하도록 복사본을 준다. (Lombok getter 대신 사용)
     public List<OrderItem> getOrderItems() {
         return List.copyOf(orderItems);
+    }
+
+    // 배송 전(ORDERED)만 수정·취소할 수 있다.
+    private void check() {
+        if (status != OrderStatus.ORDERED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_SHIPPED, "id=" + id);
+        }
+    }
+
+    // 고객 주문 취소: 행을 지우지 않고 상태만 CANCELED로 바꾼다. (팀 결정: 소프트 삭제)
+    public void cancel() {
+        check();
+        this.status = OrderStatus.CANCELED;
+    }
+
+    // 고객 주문 수정: 배송지 변경
+    public void update(String address, String postcode) {
+        check();
+        changeAddress(address, postcode);
+    }
+
+    // 고객 주문 수정: 주문에 있는 상품의 수량 변경
+    public void changeItemQuantity(Long productId, int quantity) {
+        check();
+        orderItems.stream()
+                .filter(item -> item.getProduct().getId().equals(productId))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "주문에 없는 상품입니다. productId=" + productId))
+                .changeQuantity(quantity);
     }
 }
