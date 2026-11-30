@@ -8,6 +8,7 @@ import com.team4.sogogi.order.domain.OrderStatus;
 import com.team4.sogogi.order.dto.OrderCreateRequest;
 import com.team4.sogogi.order.dto.OrderItemRequest;
 import com.team4.sogogi.order.dto.OrderResponse;
+import com.team4.sogogi.order.dto.OrderUpdateRequest;
 import com.team4.sogogi.order.repository.OrderRepository;
 import com.team4.sogogi.product.domain.Product;
 import com.team4.sogogi.product.repository.ProductRepository;
@@ -75,5 +76,29 @@ public class OrderService {
         }
 
         return OrderResponse.from(orderRepository.save(order));
+    }
+
+    /** 고객 주문 취소: 행을 지우지 않고 CANCELED로 바꾼다. 배송 전(ORDERED)만 가능. */
+    @Transactional
+    public OrderResponse cancel(Long id) {
+        Order order = findOrder(id);
+        order.cancel();
+        return OrderResponse.from(order);
+    }
+
+    /** 고객 주문 수정: 배송지와 주문에 있는 상품의 수량을 바꾼다. 배송 전(ORDERED)만 가능. */
+    @Transactional
+    public OrderResponse update(Long id, OrderUpdateRequest request) {
+        Order order = findOrder(id);
+        order.update(request.address(), request.postcode());
+        for (OrderItemRequest item : request.items()) {
+            order.changeItemQuantity(item.productId(), item.quantity());
+        }
+        return OrderResponse.from(order);
+    }
+
+    private Order findOrder(Long id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND, "id=" + id));
     }
 }
