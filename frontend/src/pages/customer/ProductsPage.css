@@ -1,3 +1,14 @@
+/* 카드 배경: 라이트에서는 연한 회색, 다크에서는 배경보다 한 단계 밝은 회색 */
+.order-page {
+    --surface: #f5f5f7;
+}
+
+@media (prefers-color-scheme: dark) {
+    .order-page {
+        --surface: #2a2c36;
+    }
+}
+
 .order-page {
     display: grid;
     grid-template-columns: 2fr 1fr;
@@ -17,18 +28,18 @@
     align-items: center;
     gap: 16px;
     padding: 12px 0;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--border);
 }
 
 .product-image {
     width: 64px;
     height: 64px;
-    background: #eee;
+    background: var(--surface);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 12px;
-    color: #888;
+    color: var(--text);
 }
 
 .product-info {
@@ -39,7 +50,7 @@
 
 .product-category {
     font-size: 12px;
-    color: #888;
+    color: var(--text);
 }
 
 .product-price {
@@ -49,10 +60,11 @@
 
 .order-summary {
     padding: 16px;
-    background: #f7f7f7;
+    background: var(--surface);
+    color: var(--text-h);
     border-radius: 8px;
 }
 
 .order-page .empty {
-    color: #888;
+    color: var(--text);
 }
