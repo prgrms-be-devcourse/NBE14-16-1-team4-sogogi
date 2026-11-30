@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -76,22 +77,150 @@ class AdminOrderControllerTest {
 
         mockMvc.perform(get("/api/admin/orders").param("deliveryDate", "2026-11-27"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].orderId").value(target.getId()))
-                .andExpect(jsonPath("$[0].deliveryDate").value("2026-11-27"));
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].orderId").value(target.getId()))
+                .andExpect(jsonPath("$.content[0].deliveryDate").value("2026-11-27"));
     }
 
     @Test
-    void 배송일을_생략하면_현재_배송_그룹을_조회한다() throws Exception {
+    void 조건을_모두_비우면_전체_주문을_최신순으로_조회한다() throws Exception {
         Product product = saveProduct("A", 5000);
-        LocalDate currentGroup = deliveryPolicy.getDeliveryDateKorea();
-        Order current = saveOrder("a@example.com", currentGroup, product);
-        saveOrder("b@example.com", currentGroup.minusDays(1), product);
+        Order older = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+        Order newer = saveOrder("b@example.com", LocalDate.of(2026, 11, 28), product);
 
         mockMvc.perform(get("/api/admin/orders"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].orderId").value(current.getId()));
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].orderId").value(newer.getId()))
+                .andExpect(jsonPath("$.content[1].orderId").value(older.getId()));
+    }
+
+    @Test
+    void 한_페이지에는_size만큼만_조회되고_전체_개수와_페이지_수를_알려준다() throws Exception {
+        Product product = saveProduct("A", 5000);
+        for (int i = 0; i < 5; i++) {
+            saveOrder("user" + i + "@example.com", LocalDate.of(2026, 11, 27), product);
+        }
+
+        mockMvc.perform(get("/api/admin/orders").param("page", "2").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.totalPages").value(3));
+    }
+
+    @Test
+    void 페이지_크기는_최대_100건으로_제한된다() throws Exception {
+        mockMvc.perform(get("/api/admin/orders").param("size", "10000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100));
+    }
+
+    @Test
+    void 상품명_일부로_검색하면_대소문자_무시하고_그_상품이_든_주문만_한_번씩_나온다() throws Exception {
+        Product coffee = saveProduct("Colombia Coffee", 5000);
+        Product coffee2 = saveProduct("Kenya Coffee", 6000);
+        Product tea = saveProduct("Green Tea", 3000);
+        Order both = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), coffee);
+        both.addOrderItem(OrderItem.builder().product(coffee2).quantity(1).build());
+        saveOrder("b@example.com", LocalDate.of(2026, 11, 27), tea);
+        em.flush();
+
+        mockMvc.perform(get("/api/admin/orders").param("productName", "coffee"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].orderId").value(both.getId()))
+                .andExpect(jsonPath("$.content[0].items.length()").value(2));
+    }
+
+    @Test
+    void 상품명의_퍼센트_기호는_와일드카드가_아닌_글자로_검색한다() throws Exception {
+        Product product = saveProduct("A", 5000);
+        saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+
+        mockMvc.perform(get("/api/admin/orders").param("productName", "%"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void 주문일_기간으로_검색하면_끝_날짜_당일_주문까지_포함한다() throws Exception {
+        Product product = saveProduct("A", 5000);
+        Order before = saveOrder("a@example.com", LocalDate.of(2026, 11, 2), product);
+        Order first = saveOrder("b@example.com", LocalDate.of(2026, 11, 2), product);
+        Order last = saveOrder("c@example.com", LocalDate.of(2026, 11, 6), product);
+        Order after = saveOrder("d@example.com", LocalDate.of(2026, 11, 7), product);
+        forceCreatedAt(before, LocalDateTime.of(2026, 10, 31, 23, 59, 59));
+        forceCreatedAt(first, LocalDateTime.of(2026, 11, 1, 0, 0));
+        forceCreatedAt(last, LocalDateTime.of(2026, 11, 5, 23, 59, 59));
+        forceCreatedAt(after, LocalDateTime.of(2026, 11, 6, 0, 0));
+
+        mockMvc.perform(get("/api/admin/orders")
+                        .param("startDate", "2026-11-01")
+                        .param("endDate", "2026-11-05")
+                        .param("sort", "id,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].orderId").value(first.getId()))
+                .andExpect(jsonPath("$.content[1].orderId").value(last.getId()));
+    }
+
+    @Test
+    void 주문_상태로_검색한다() throws Exception {
+        Product product = saveProduct("A", 5000);
+        saveOrder("a@example.com", LocalDate.of(2026, 11, 27), product);
+        Order canceled = saveOrder("b@example.com", LocalDate.of(2026, 11, 27), product);
+        forceStatus(canceled, OrderStatus.CANCELED);
+
+        mockMvc.perform(get("/api/admin/orders").param("status", "CANCELED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].orderId").value(canceled.getId()))
+                .andExpect(jsonPath("$.content[0].status").value("CANCELED"));
+    }
+
+    @Test
+    void 여러_조건을_조합해_검색한다() throws Exception {
+        Product coffee = saveProduct("Coffee", 5000);
+        Product tea = saveProduct("Tea", 3000);
+        Order target = saveOrder("a@example.com", LocalDate.of(2026, 11, 27), coffee);
+        saveOrder("b@example.com", LocalDate.of(2026, 11, 28), coffee);  // 배송일 다름
+        saveOrder("c@example.com", LocalDate.of(2026, 11, 27), tea);     // 상품 다름
+        Order shipped = saveOrder("d@example.com", LocalDate.of(2026, 11, 27), coffee);
+        forceStatus(shipped, OrderStatus.SHIPPED);                       // 상태 다름
+
+        mockMvc.perform(get("/api/admin/orders")
+                        .param("deliveryDate", "2026-11-27")
+                        .param("productName", "coffee")
+                        .param("status", "ORDERED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].orderId").value(target.getId()));
+    }
+
+    @Test
+    void 주문일_시작이_끝보다_늦으면_400() throws Exception {
+        mockMvc.perform(get("/api/admin/orders")
+                        .param("startDate", "2026-11-10")
+                        .param("endDate", "2026-11-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
+
+    @Test
+    void 허용하지_않은_항목으로_정렬하면_400() throws Exception {
+        mockMvc.perform(get("/api/admin/orders").param("sort", "email,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
+
+    @Test
+    void 없는_상태값으로_검색하면_400() throws Exception {
+        mockMvc.perform(get("/api/admin/orders").param("status", "DELIVERED"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
     }
 
     @Test
@@ -108,11 +237,12 @@ class AdminOrderControllerTest {
                         .content(orderBody("a@example.com", b.getId(), 2)))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/admin/orders"))
+        mockMvc.perform(get("/api/admin/orders")
+                        .param("deliveryDate", deliveryPolicy.getDeliveryDateKorea().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].items.length()").value(2))
-                .andExpect(jsonPath("$[0].totalPrice").value(5000 + 3000 * 2));
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].items.length()").value(2))
+                .andExpect(jsonPath("$.content[0].totalPrice").value(5000 + 3000 * 2));
     }
 
     @Test
@@ -132,6 +262,15 @@ class AdminOrderControllerTest {
     private void forceStatus(Order order, OrderStatus status) {
         em.createQuery("update Order o set o.status = :status where o.id = :id")
                 .setParameter("status", status)
+                .setParameter("id", order.getId())
+                .executeUpdate();
+        em.clear();
+    }
+
+    // created_at은 저장 시각이 자동으로 들어가므로 기간 검색 테스트를 위해 직접 바꾼다.
+    private void forceCreatedAt(Order order, LocalDateTime createdAt) {
+        em.createQuery("update Order o set o.createdAt = :createdAt where o.id = :id")
+                .setParameter("createdAt", createdAt)
                 .setParameter("id", order.getId())
                 .executeUpdate();
         em.clear();
