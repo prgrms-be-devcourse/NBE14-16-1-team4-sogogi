@@ -19,7 +19,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,9 +125,12 @@ public class Order extends BaseTimeEntity {
         return List.copyOf(orderItems);
     }
 
-    // 배송 전(ORDERED)만 수정·취소할 수 있다.
+    // 배송 전(ORDERED)만 수정·취소할 수 있다. 취소된 주문과 배송된 주문은 서로 다른 에러로 알린다.
     private void check() {
-        if (status != OrderStatus.ORDERED) {
+        if (status == OrderStatus.CANCELED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELED, "id=" + id);
+        }
+        if (status == OrderStatus.SHIPPED) {
             throw new BusinessException(ErrorCode.ORDER_ALREADY_SHIPPED, "id=" + id);
         }
     }
