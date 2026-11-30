@@ -170,7 +170,7 @@ erDiagram
 | 내 주문 조회 | `GET` | `/api/orders?email={email}` | 고객 |
 | 주문 수정 (배송 전만) | `PUT` | `/api/orders/{id}` | 고객 |
 | 주문 취소 (배송 전만) | `DELETE` | `/api/orders/{id}` | 고객 |
-| 배송 그룹별 주문 목록 | `GET` | `/api/admin/orders?deliveryDate={date}` | 관리자 |
+| 주문 검색·페이징 (배송일·상품명·주문일 기간·상태, 모두 선택) | `GET` | `/api/admin/orders?deliveryDate=&productName=&startDate=&endDate=&status=&page=0&size=10&sort=id,desc` | 관리자 |
 | 배송 상태 변경 | `PUT` | `/api/admin/orders/{id}/status` | 관리자 |
 
 ### 요청·응답 예시 — 주문 생성

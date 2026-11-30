@@ -1,10 +1,12 @@
 package com.team4.sogogi.order.service;
 
+import com.team4.sogogi.global.common.PageResponse;
 import com.team4.sogogi.global.exception.BusinessException;
 import com.team4.sogogi.global.exception.ErrorCode;
 import com.team4.sogogi.order.domain.DeliveryPolicy;
 import com.team4.sogogi.order.domain.Order;
 import com.team4.sogogi.order.domain.OrderStatus;
+import com.team4.sogogi.order.dto.AdminOrderSearchCondition;
 import com.team4.sogogi.order.dto.OrderCreateRequest;
 import com.team4.sogogi.order.dto.OrderItemRequest;
 import com.team4.sogogi.order.dto.OrderResponse;
@@ -13,17 +15,34 @@ import com.team4.sogogi.order.repository.OrderRepository;
 import com.team4.sogogi.product.domain.Product;
 import com.team4.sogogi.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static com.team4.sogogi.order.repository.OrderSpecifications.containsProduct;
+import static com.team4.sogogi.order.repository.OrderSpecifications.deliveredOn;
+import static com.team4.sogogi.order.repository.OrderSpecifications.hasStatus;
+import static com.team4.sogogi.order.repository.OrderSpecifications.orderedFrom;
+import static com.team4.sogogi.order.repository.OrderSpecifications.orderedUntil;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class OrderService {
+
+    // 관리자 주문 목록에서 정렬 기준으로 쓸 수 있는 속성
+    private static final Set<String> SORTABLE_PROPERTIES = new LinkedHashSet<>(List.of("id", "createdAt", "deliveryDate"));
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -35,15 +54,47 @@ public class OrderService {
                 .toList();
     }
 
-    /** 관리자: 배송일(배송 그룹)별 주문 목록. 날짜가 없으면 지금 주문하면 들어갈 배송 그룹을 조회한다. */
-    public List<OrderResponse> findByDeliveryDate(LocalDate deliveryDate) {
-        LocalDate targetDate = (deliveryDate != null)
-                ? deliveryDate
-                : deliveryPolicy.getDeliveryDateKorea();
+    /**
+     * 관리자: 주문 검색 + 페이징. 비어 있는 조건은 빠지고, 모두 비면 전체 주문을 조회한다.
+     * 1) 조건·페이지로 주문만 조회(목록 + 전체 개수)  2) 그 페이지의 주문을 항목·상품과 함께 한 번에 조회 (N+1 방지)
+     */
+    public PageResponse<OrderResponse> search(AdminOrderSearchCondition condition, Pageable pageable) {
+        validate(condition, pageable);
 
-        return orderRepository.findByDeliveryDate(targetDate, Sort.by(Sort.Direction.ASC, "id")).stream()
-                .map(OrderResponse::from)
-                .toList();
+        // 값이 없는 조건은 unrestricted()라서 빠진다. 모두 비면 전체 조회.
+        Specification<Order> spec = Specification.allOf(
+                deliveredOn(condition.deliveryDate()),
+                hasStatus(condition.status()),
+                orderedFrom(condition.startDate()),
+                orderedUntil(condition.endDate()),
+                containsProduct(condition.productName())
+        );
+
+        Page<Order> page = orderRepository.findAll(spec, pageable);
+        if (page.isEmpty()) {
+            return PageResponse.from(page.map(OrderResponse::from));
+        }
+
+        List<Long> ids = page.getContent().stream().map(Order::getId).toList();
+        Map<Long, Order> withItems = orderRepository.findWithItemsByIdIn(ids).stream()
+                .collect(Collectors.toMap(Order::getId, Function.identity()));
+
+        // 2번 조회는 순서를 보장하지 않으므로 1번 조회(정렬된 페이지)의 순서대로 응답을 만든다.
+        return PageResponse.from(page.map(order -> OrderResponse.from(withItems.get(order.getId()))));
+    }
+
+    private static void validate(AdminOrderSearchCondition condition, Pageable pageable) {
+        if (condition.startDate() != null && condition.endDate() != null
+                && condition.startDate().isAfter(condition.endDate())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "주문일 시작이 끝보다 늦을 수 없습니다.");
+        }
+        // 없는 속성으로 정렬하면 500이 나므로 허용한 항목만 받는다. (입력값은 메시지에 넣지 않는다)
+        for (Sort.Order order : pageable.getSort()) {
+            if (!SORTABLE_PROPERTIES.contains(order.getProperty())) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE,
+                        "sort: 정렬할 수 있는 항목은 " + SORTABLE_PROPERTIES + " 입니다.");
+            }
+        }
     }
 
     /** 관리자: 주문 배송 상태 변경 (ORDERED → SHIPPED). 변경 감지로 저장된다. */

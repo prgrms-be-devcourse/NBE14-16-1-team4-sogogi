@@ -5,6 +5,11 @@ spring:
     deserialization:
       # 정수 필드에 소수(예: 5000.9)가 오면 잘라 저장하지 않고 400으로 거부한다.
       accept-float-as-int: false
+  data:
+    web:
+      pageable:
+        # 페이지 크기(size)를 크게 보내도 한 번에 100건까지만 조회한다.
+        max-page-size: 100
 
 ---
 spring:

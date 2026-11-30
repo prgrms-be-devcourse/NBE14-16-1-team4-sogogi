@@ -1,5 +1,8 @@
 package com.team4.sogogi.order.controller;
 
+import com.team4.sogogi.global.common.PageResponse;
+import com.team4.sogogi.order.domain.OrderStatus;
+import com.team4.sogogi.order.dto.AdminOrderSearchCondition;
 import com.team4.sogogi.order.dto.OrderResponse;
 import com.team4.sogogi.order.dto.OrderStatusChangeRequest;
 import com.team4.sogogi.order.service.OrderService;
@@ -8,6 +11,10 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @Tag(name = "관리자 주문")
 @RestController
@@ -28,16 +34,40 @@ public class AdminOrderController {
 
     private final OrderService orderService;
 
-    @Operation(summary = "배송일별 주문 목록 조회",
-            description = "deliveryDate를 생략하면 지금 주문 시 배정되는 배송 그룹(14시 마감 기준)을 조회합니다.")
+    // 검색 조건은 @RequestParam으로 하나씩 받는다. 형식이 틀리면 MethodArgumentTypeMismatchException → 400 (입력값 미노출)
+    @Operation(summary = "주문 검색 (페이징)",
+            description = """
+                    모든 조건은 선택이며 함께 쓰면 AND로 조합됩니다. 조건을 모두 비우면 전체 주문을 조회합니다.
+                    page는 0부터, size 기본 10(최대 100), sort 기본 id,desc. 정렬 가능 항목: id, createdAt, deliveryDate""")
     @GetMapping
-    public List<OrderResponse> findByDeliveryDate(
+    public PageResponse<OrderResponse> search(
             @Parameter(description = "배송일 (yyyy-MM-dd)", example = "2026-11-27")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate deliveryDate,
+
+            @Parameter(description = "상품명 일부 (대소문자 무시)", example = "원두")
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate deliveryDate
+            String productName,
+
+            @Parameter(description = "주문일 시작 (yyyy-MM-dd, 포함)", example = "2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate startDate,
+
+            @Parameter(description = "주문일 끝 (yyyy-MM-dd, 포함)", example = "2026-11-30")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate endDate,
+
+            @Parameter(description = "주문 상태")
+            @RequestParam(required = false)
+            OrderStatus status,
+
+            @ParameterObject
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC)
+            Pageable pageable
     ) {
-        return orderService.findByDeliveryDate(deliveryDate);
+        AdminOrderSearchCondition condition =
+                new AdminOrderSearchCondition(deliveryDate, productName, startDate, endDate, status);
+        return orderService.search(condition, pageable);
     }
 
     @Operation(summary = "주문 배송 상태 변경",
