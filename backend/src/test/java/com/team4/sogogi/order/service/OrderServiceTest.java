@@ -17,6 +17,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import com.team4.sogogi.order.event.OrderChangedEvent;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -45,6 +47,9 @@ class OrderServiceTest {
 
     @Mock
     DeliveryPolicy deliveryPolicy;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     OrderService orderService;
@@ -152,6 +157,21 @@ class OrderServiceTest {
         // then: 조회할 때 넘긴 값이 맞는지 확인 (취소·배송된 주문에는 합치지 않음)
         verify(orderRepository).findFirstByEmailIgnoreCaseAndDeliveryDateAndStatusOrderByIdAsc(
                 eq("a@test.com"), eq(deliveryDate), eq(OrderStatus.ORDERED));
+    }
+
+    @Test
+    void 주문이_저장되면_주문_완료_이벤트를_발행한다() {
+        // given
+        when(orderRepository.findFirstByEmailIgnoreCaseAndDeliveryDateAndStatusOrderByIdAsc(
+                anyString(), any(), any())).thenReturn(Optional.empty());
+        when(productRepository.findById(1L)).thenReturn(Optional.of(productA));
+        saveReturnsArgument();
+
+        // when: A 2개 (5000원 × 2)
+        orderService.create(request("서울", "06236", 1L, 2));
+
+        // then: 이메일·금액·배송일이 담긴 이벤트가 나간다 (id는 가짜 저장이라 null)
+        verify(eventPublisher).publishEvent(new OrderChangedEvent(OrderChangedEvent.Type.CREATED, null, "a@test.com", 10000, deliveryDate));
     }
 
     @Test
