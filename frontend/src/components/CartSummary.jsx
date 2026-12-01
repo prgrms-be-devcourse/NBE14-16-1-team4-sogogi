@@ -1,5 +1,7 @@
 // 장바구니 목록. 수량 +/- 또는 직접 입력, 빼기, 총금액을 보여 준다. 상태 변경은 부모(ProductsPage)가 한다.
 // disabled: 주문 요청 중에는 장바구니를 바꾸지 못하게 막는다.
+import { MAX_QUANTITY } from '../constants/order.js'
+
 export default function CartSummary({ cart, onIncrease, onDecrease, onChangeQuantity, onBlurQuantity, onRemove, disabled }) {
     if (cart.length === 0) {
         return <p className="empty">담은 상품이 없습니다.</p>
@@ -26,8 +28,11 @@ export default function CartSummary({ cart, onIncrease, onDecrease, onChangeQuan
                                 disabled={disabled}
                                 aria-label={`${product.name} 수량`}
                             />
-                            <button type="button" onClick={() => onIncrease(product.id)} disabled={disabled} aria-label={`${product.name} 수량 늘리기`}>+</button>
+                            <button type="button" onClick={() => onIncrease(product.id)} disabled={disabled || Number(quantity) >= MAX_QUANTITY} aria-label={`${product.name} 수량 늘리기`}>+</button>
                         </div>
+                        {Number(quantity) >= MAX_QUANTITY && (
+                            <span className="cart-limit">최대 {MAX_QUANTITY}개까지 주문할 수 있어요.</span>
+                        )}
                         <span className="cart-price">{(product.price * (Number(quantity) || 0)).toLocaleString()}원</span>
                         <button type="button" className="cart-remove" onClick={() => onRemove(product.id)} disabled={disabled} aria-label={`${product.name} 빼기`}>×</button>
                     </li>

@@ -222,6 +222,7 @@
 .cart-quantity { grid-area: quantity; display: flex; align-items: center; gap: 6px; }
 .cart-quantity input { width: 56px; padding: 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .cart-price { grid-area: price; text-align: right; font-variant-numeric: tabular-nums; }
+.cart-limit { grid-column: 1 / -1; font-size: 12px; color: #8a6d4b; }
 
 .cart-total {
     display: flex;

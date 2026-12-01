@@ -4,6 +4,7 @@ import { createOrder } from '../../api/orderApi.js'
 import ProductList from '../../components/ProductList.jsx'
 import CartSummary from '../../components/CartSummary.jsx'
 import OrderForm from '../../components/OrderForm.jsx'
+import { MAX_QUANTITY } from '../../constants/order.js'
 import './ProductsPage.css'
 
 export default function ProductsPage() {
@@ -28,7 +29,7 @@ export default function ProductsPage() {
             if (exists) {
                 return prev.map((item) =>
                     item.product.id === product.id
-                        ? { ...item, quantity: item.quantity + 1 }
+                        ? { ...item, quantity: Math.min((Number(item.quantity) || 0) + 1, MAX_QUANTITY) }
                         : item,
                 )
             }
@@ -38,7 +39,7 @@ export default function ProductsPage() {
 
     const increase = (productId) => {
         setCart((prev) => prev.map((item) =>
-            item.product.id === productId ? { ...item, quantity: (Number(item.quantity) || 0) + 1 } : item))
+            item.product.id === productId ? { ...item, quantity: Math.min((Number(item.quantity) || 0) + 1, MAX_QUANTITY) } : item))
     }
 
     // 1개에서 줄이면 목록에서 뺀다.
@@ -51,7 +52,7 @@ export default function ProductsPage() {
     // 직접 입력: 숫자만 남기고, 입력 중에는 빈 값을 허용한다(지우고 다시 쓰기).
     const changeQuantity = (productId, value) => {
         const digits = value.replace(/\D/g, '')
-        const next = digits === '' ? '' : Number(digits)
+        const next = digits === '' ? '' : Math.min(Number(digits), MAX_QUANTITY)
         setCart((prev) => prev.map((item) =>
             item.product.id === productId ? { ...item, quantity: next } : item))
     }
