@@ -1,7 +1,8 @@
 import axios from 'axios'
 
 const client = axios.create({
-    baseURL: '/api',
+    // 로컬은 Vite 프록시를 거치고, 배포 환경은 VITE_API_BASE_URL(백엔드 주소)로 바로 요청한다.
+    baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/api`,
     headers: { 'Content-Type': 'application/json' },
 })
 

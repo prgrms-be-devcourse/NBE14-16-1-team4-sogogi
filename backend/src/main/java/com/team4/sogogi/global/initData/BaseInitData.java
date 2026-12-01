@@ -11,12 +11,13 @@ import org.springframework.context.annotation.Profile;
 import java.util.List;
 
 /**
- * 개발 환경 (dev)에서 서버가 시작될 때 원두 상품 4종을 자동으로 등록한다.
+ * 개발 환경 (dev)과 배포 환경 (prod)에서 서버가 시작될 때 원두 상품 4종을 자동으로 등록한다.
+ * 배포 DB에 상품이 이미 있으면 다시 넣지 않는다.
  * 테스트 (test)에서는 실행되지 않는다.
  * 테스트는 빈 DB에서 필요한 데이터를 직접 만든다.
  * 주의: {@code @SpringBootTest} 테스트에는 {@code @ActiveProfiles("test")}를 붙여야 이 데이터가 섞이지 않는다.
  */
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Configuration
 @RequiredArgsConstructor
 public class BaseInitData {
