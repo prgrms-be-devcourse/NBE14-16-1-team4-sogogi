@@ -1,11 +1,13 @@
 package com.team4.sogogi.order.domain;
 
+import com.team4.sogogi.global.exception.BusinessException;
 import com.team4.sogogi.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OrderTest {
 
@@ -55,5 +57,38 @@ class OrderTest {
         order.changeAddress("부산","48058");
         assertThat(order.getAddress()).isEqualTo("부산");
         assertThat(order.getPostcode()).isEqualTo("48058");
+    }
+
+    @Test
+    void 합산_수량이_최대치까지는_허용된다() {
+        Order order = order();
+        Product product = product("A", 5000);
+
+        order.addItem(product, OrderItem.MAX_QUANTITY - 1);
+        order.addItem(product, 1);
+
+        assertThat(order.getOrderItems().get(0).getQuantity()).isEqualTo(OrderItem.MAX_QUANTITY);
+    }
+
+    @Test
+    void 한_요청에_같은_상품이_나뉘어_들어와도_합산이_최대치를_넘으면_예외() {
+        Order order = order();
+        Product product = product("A", 5000);
+        order.addItem(product, 500);
+
+        assertThatThrownBy(() -> order.addItem(product, 500))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("합계: 1000개");
+        assertThat(order.getOrderItems().get(0).getQuantity()).isEqualTo(500);   // 실패 시 수량은 그대로
+    }
+
+    @Test
+    void 주문_항목_수량을_범위_밖으로_만들면_예외() {
+        Product product = product("A", 5000);
+
+        assertThatThrownBy(() -> OrderItem.builder().product(product).quantity(0).build())
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> OrderItem.builder().product(product).quantity(OrderItem.MAX_QUANTITY + 1).build())
+                .isInstanceOf(BusinessException.class);
     }
 }

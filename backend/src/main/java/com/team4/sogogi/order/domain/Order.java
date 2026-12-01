@@ -75,14 +75,7 @@ public class Order extends BaseTimeEntity {
                 .filter(item -> isSameProduct(item.getProduct(), product))
                 .findFirst()
                 .ifPresentOrElse(
-                        item -> {
-                            int merged = item.getQuantity() + quantity;
-                            if (merged > OrderItem.MAX_QUANTITY) {
-                                throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE,
-                                        "한 상품은 최대 " + OrderItem.MAX_QUANTITY + "개까지 주문할 수 있습니다. (이미 주문한 수량: " + item.getQuantity() + "개)");
-                            }
-                            item.changeQuantity(merged);
-                        },
+                        item -> item.changeQuantity(item.getQuantity() + quantity),   // 범위 검사는 OrderItem이 한다
                         () -> addOrderItem(OrderItem.builder()
                                 .product(product)
                                 .quantity(quantity)

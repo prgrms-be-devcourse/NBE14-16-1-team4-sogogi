@@ -15,7 +15,7 @@ public record OrderItemRequest(
 
         @NotNull(message = "수량은 필수입니다.")
         @Min(value = 1, message = "수량은 1 이상이어야 합니다.")
-        @Max(value = OrderItem.MAX_QUANTITY, message = "수량은 999 이하여야 합니다.")
+        @Max(value = OrderItem.MAX_QUANTITY, message = "수량은 {value} 이하여야 합니다.")
         Integer quantity
 ) {
 }
