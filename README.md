@@ -1,15 +1,17 @@
 # ☕ Grids & Circles — 커피 원두 주문 관리 서비스
 
-> Spring Boot 기반 CRUD API와 React 클라이언트로 구현하는 카페 메뉴·주문 관리 서비스
-> 
-> 데브코스 1차 팀 프로젝트 (2026.11.26 ~ 2026.12.03)
+> Spring Boot 기반 CRUD API와 React 클라이언트로 만든 카페 원두 주문·관리 서비스
+>
+> 백엔드 데브코스 14기 16회차 1차 프로젝트 · 4팀 소고기 (2026.11.26 ~ 2026.12.03)
 
 ### 🌐 배포 주소
 | 구분 | 주소 |
 |---|---|
 | 서비스 (고객) | https://nbe-14-16-1-team4-sogogi.vercel.app |
-| 관리자 페이지 | https://nbe-14-16-1-team4-sogogi.vercel.app/admin |
+| 관리자 페이지 | https://nbe-14-16-1-team4-sogogi.vercel.app/admin/products |
 | API 문서 (Swagger) | https://nbe14-16-1-team4-sogogi-production.up.railway.app/swagger-ui/index.html |
+
+<img alt="주문하기 화면" src="docs/screenshots/1-order.png" />
 
 ---
 
@@ -17,17 +19,21 @@
 1. [프로젝트 소개](#-프로젝트-소개)
 2. [핵심 비즈니스 규칙](#-핵심-비즈니스-규칙)
 3. [주요 기능](#-주요-기능)
-4. [기술 스택](#-기술-스택)
-5. [시스템 구성](#-시스템-구성)
-6. [ERD](#-erd)
-7. [API 명세](#-api-명세)
-8. [예외 처리 정책](#-예외-처리-정책)
-9. [패키지 구조](#-패키지-구조)
-10. [팀 구성 및 역할](#-팀-구성-및-역할)
-11. [협업 규칙](#-협업-규칙)
-12. [일정](#-일정)
-13. [심화 과제](#-심화-과제)
-14. [실행 방법](#-실행-방법)
+4. [화면](#-화면)
+5. [기술 스택](#-기술-스택)
+6. [시스템 구성](#-시스템-구성)
+7. [ERD](#-erd)
+8. [API 명세](#-api-명세)
+9. [예외 처리 정책](#-예외-처리-정책)
+10. [테스트](#-테스트)
+11. [패키지 구조](#-패키지-구조)
+12. [팀 구성 및 역할](#-팀-구성-및-역할)
+13. [협업 방식](#-협업-방식)
+14. [트러블슈팅](#-트러블슈팅)
+15. [배운 점](#-배운-점)
+16. [일정](#-일정)
+17. [심화 과제](#-심화-과제)
+18. [실행 방법](#-실행-방법)
 
 ---
 
@@ -41,14 +47,14 @@
 - RESTful한 **CRUD API**를 직접 설계하고 구현하며 백엔드의 기본 구조를 익힌다.
 - **Controller - Service - Repository** 계층을 분리하고 예외 처리를 체계화한다.
 - ERD를 설계하고 실제 DB와 연동한다.
-- 역할 분담, 브랜치 전략, 코드 리뷰를 통해 **팀 협업**을 경험한다.
+- 역할 분담, 브랜치 전략, 코드 리뷰, CI를 통해 **팀 협업**을 경험한다.
 
 ---
 
 ## ⏰ 핵심 비즈니스 규칙
 
 ### 1. 오후 2시 마감 (배송 그룹 분리)
-| 주문 시각 | 배송 그룹 |
+| 주문 시각 (한국 시각) | 배송 그룹 |
 |---|---|
 | 전날 14:00:00 ~ 당일 13:59:59 | **당일** 배송 |
 | 당일 14:00:00 이후 | **다음 날** 배송 |
@@ -56,26 +62,75 @@
 > 고객 안내 문구: "당일 오후 2시 이후의 주문 건은 다음 날 배송이 시작됩니다."
 
 ### 2. 이메일 기준 주문 병합
-- 회원가입 없이 **이메일 주소로 고객을 구분**합니다.
-- 같은 이메일로 **같은 배송 그룹 안에서** 여러 번 주문하면 **하나의 주문으로 합쳐** 배송합니다.
+- 회원가입 없이 **이메일 주소로 고객을 구분**합니다. (대소문자 무시)
+- 같은 이메일로 **같은 배송 그룹 안에서** 여러 번 주문하면 **배송 전(`ORDERED`) 주문 하나로 합쳐** 배송합니다.
+- 같은 상품을 다시 주문하면 줄이 늘지 않고 **수량이 합산**되며, 배송지는 **최신 주문의 주소**로 바뀝니다.
+- 한 상품의 주문 수량은 **1 ~ 999개**입니다. 합산 결과가 999개를 넘어도 400으로 막습니다.
+
+### 3. 주문 상태
+```mermaid
+stateDiagram-v2
+    [*] --> ORDERED: 주문 생성
+    ORDERED --> SHIPPED: 관리자 배송 완료
+    ORDERED --> CANCELED: 고객 취소
+    SHIPPED --> [*]
+    CANCELED --> [*]
+```
+- 수정·취소는 **배송 전(`ORDERED`)** 에만 가능합니다.
+- **주문 수정**으로는 배송지와 이미 담긴 상품의 수량만 바꿀 수 있습니다. 상품을 **추가**하려면 같은 이메일로 다시 주문(자동 병합)하고, 상품을 **빼려면** 주문을 취소한 뒤 다시 주문합니다.
+- 허용된 상태 변경 규칙은 `Order` 도메인 메서드(`changeStatus`)에 모아 두었습니다.
 
 ### 설계 포인트
-- 배송 그룹 계산은 `DeliveryPolicy` 클래스로 분리했습니다. DB에 의존하지 않는 순수 자바 로직이라 단위 테스트로 경계값을 검증할 수 있습니다.
+- 배송 그룹 계산은 `DeliveryPolicy`로 분리했습니다. **서버 시간대와 상관없이 한국 시각(`Asia/Seoul`) 기준**으로 계산하며, DB에 의존하지 않아 경계값(13:59:59 / 14:00:00)을 단위 테스트로 검증합니다.
 
 ---
 
 ## ✨ 주요 기능
 
 ### 👤 고객
-- 원두 상품 목록 조회
-- 장바구니에 담고 주문 (이메일, 주소, 우편번호 입력)
+- 원두 상품 목록 조회, **상세설명 모달**(산지·향미·로스팅·추천 추출)에서 바로 담기
+- 장바구니 담기·수량 변경(+/− 또는 직접 입력, 최대 999개), 주문 (이메일·주소·우편번호 입력)
 - 이메일로 내 주문 조회
-- 배송 전 주문 수정·취소
+- 배송 전 주문 수정(배송지·수량)·취소
 
 ### 🛠️ 관리자
-- 상품 등록·조회·수정·삭제 (CRUD)
-- 배송 그룹별 주문 목록 조회
-- 주문 배송 상태 변경
+- 상품 등록·조회·수정·삭제 (상세설명 최대 2000자, 주문된 상품도 삭제 가능 — 과거 주문 내역은 그대로 유지)
+- 주문 **검색** (배송일·상품명·주문일 기간·상태) + **페이지네이션**·정렬
+- 상태별 주문 건수 확인, 배송 완료 처리
+- 주문·수정·취소 시 **Slack 알림** (커밋 후 비동기 전송)
+
+---
+
+## 🖼️ 화면
+
+### 고객
+| 주문하기 (상품 목록·장바구니) | 상품 상세설명 |
+|---|---|
+| <img alt="주문하기" src="docs/screenshots/1-order.png" /> | <img alt="상품 상세설명" src="docs/screenshots/2-product-detail.png" /> |
+
+| 내 주문 조회·수정·취소 |
+|---|
+| <img alt="내 주문" src="docs/screenshots/3-my-orders.png" width="640" /> |
+
+### 관리자
+| 상품 관리 | 상품 수정 (상세설명 2000자) |
+|---|---|
+| <img alt="상품 관리" src="docs/screenshots/4-admin-products.png" /> | <img alt="상품 수정" src="docs/screenshots/5-admin-product-edit.png" /> |
+
+**주문 관리 (상태별 건수 · 검색 · 페이지네이션)**
+
+<img alt="주문 관리" src="docs/screenshots/6-admin-orders.png" />
+<img alt="주문 관리 페이지 이동" src="docs/screenshots/7-admin-orders-pagination.png" />
+
+### 화면 주소
+| 주소 | 화면 |
+|---|---|
+| `/` | 주문하기 (상품 목록·장바구니·주문) |
+| `/orders` | 내 주문 조회·수정·취소 |
+| `/admin/products` | 관리자 상품 관리 |
+| `/admin/orders` | 관리자 주문 관리 |
+
+> 관리자 인증은 과제 범위(회원가입 없음) 밖이라 구현하지 않았습니다.
 
 ---
 
@@ -83,16 +138,17 @@
 
 | 구분 | 기술 |
 |---|---|
-| **Backend** | Java 25 (LTS), Spring Boot 4, Spring Data JPA, Bean Validation |
-| **Database** | MySQL 8.4 (LTS) (개발·테스트: H2) |
-| **Frontend** | React 19, Vite, React Router, Axios |
-| **Test** | JUnit 6, Mockito 5, Postman |
-| **Docs** | Swagger (springdoc-openapi 3), Notion |
-| **Build** | Gradle (Kotlin DSL) |
-| **Collaboration** | GitHub, Notion (WBS·칸반), Slack |
-| **Deploy (심화)** | Railway (Backend·DB), Vercel (Frontend) |
-
-> 2026년 11월 기준 최신 안정 버전입니다. 세부 버전은 [start.spring.io](https://start.spring.io)와 `npm create vite` 기본값을 따르고, 1일차 설계 회의에서 최종 확정합니다.
+| **Backend** | Java 25, Spring Boot 4.2, Spring Data JPA (Specification), Bean Validation, Lombok |
+| **Event·알림** | Spring 이벤트(`@TransactionalEventListener`) + `@Async`, Slack Incoming Webhook (`RestClient`) |
+| **Database** | H2 (개발·테스트, 메모리 DB) · MySQL (`prod` 프로필) |
+| **Frontend** | React 19, Vite 8, React Router 7, Axios |
+| **Test** | JUnit (Jupiter, `@ParameterizedTest`), Mockito, MockMvc, Postman |
+| **Docs** | Swagger (springdoc-openapi 3.1) |
+| **CI** | GitHub Actions (백엔드 테스트 · 프론트 lint/build) |
+| **Deploy** | Railway (백엔드, Dockerfile · MySQL) · Vercel (프론트엔드) |
+| **Build** | Gradle (Kotlin DSL), npm |
+| **Design** | 직접 제작한 SVG 일러스트·로고, Pretendard · DM Serif Display · Noto Serif KR (모두 SIL OFL) |
+| **Collaboration** | GitHub (Issues·PR·Projects), Notion, Slack |
 
 ---
 
@@ -100,19 +156,23 @@
 
 ```mermaid
 flowchart LR
-    C[고객 React App] -->|HTTP / JSON| S[Spring Boot API Server]
-    A[관리자 React App] -->|HTTP / JSON| S
-    S --> DB[(Database)]
+    C[고객 화면<br/>React] -->|/api · JSON| P[Vite 프록시]
+    A[관리자 화면<br/>React] -->|/api · JSON| P
+    P --> S[Spring Boot API Server<br/>:8080]
+    S --> DB[(H2 / MySQL)]
+    S -.->|커밋 후 비동기| SL[Slack 채널]
 ```
 
 ### 요청 처리 흐름
 ```
 Client 요청
-  → Controller   : 요청 DTO 검증(@Valid), 응답 변환
-  → Service      : 비즈니스 로직 (2시 마감, 주문 병합, 상태 검증)
-  → Repository   : JPA를 통한 DB 접근
+  → Controller   : 요청 DTO 검증(@Valid), 응답 DTO 변환
+  → Service      : 비즈니스 로직 (2시 마감, 주문 병합, 상태 검증, 검색 조건 조합)
+  → Repository   : Spring Data JPA (+ Specification으로 동적 검색)
   → DB
-  ← 공통 응답 형식으로 반환 / 예외 발생 시 GlobalExceptionHandler가 에러 응답 반환
+  ← 응답 DTO 반환 / 예외 발생 시 GlobalExceptionHandler가 공통 에러 응답 반환
+  ⇢ 주문·수정·취소가 커밋되면 OrderChangedEvent → SlackOrderNotifier가 별도 스레드에서 Slack 전송
+     (Slack이 느리거나 실패해도 주문 응답에는 영향 없음, 연결 2초·응답 3초 타임아웃)
 ```
 
 ---
@@ -121,7 +181,6 @@ Client 요청
 
 ```mermaid
 erDiagram
-    PRODUCT ||--o{ ORDER_ITEM : "주문됨"
     ORDERS  ||--|{ ORDER_ITEM : "포함"
 
     PRODUCT {
@@ -129,7 +188,7 @@ erDiagram
         varchar name
         varchar category
         int price
-        varchar description
+        varchar description "최대 2000자"
         datetime created_at
         datetime updated_at
     }
@@ -146,15 +205,17 @@ erDiagram
     ORDER_ITEM {
         bigint id PK
         bigint order_id FK
-        bigint product_id FK
+        bigint product_id "외래키 없음 (값으로 보관)"
+        varchar product_name "주문 당시 상품명"
         int price "주문 당시 가격"
-        int quantity
+        int quantity "1 ~ 999"
     }
 ```
 
 ### 설계 의도
 - **`ORDER_ITEM` 분리:** 상품과 주문은 N:M 관계이므로 중간 테이블로 풀어 1:N 두 개로 구성했습니다.
-- **가격 스냅샷:** `ORDER_ITEM.price`에 주문 당시 가격을 저장합니다. 이후 상품 가격이 바뀌어도 과거 주문 금액은 그대로 유지됩니다.
+- **상품 정보 스냅샷:** `ORDER_ITEM`에 주문 당시 상품 id·이름·가격을 **값으로** 저장하고 상품 테이블과 외래키로 묶지 않았습니다. 상품 이름·가격을 바꾸거나 상품을 삭제해도 과거 주문 내역은 그대로 남습니다.
+  - `ON DELETE SET NULL`이 아니라 외래키를 없앤 이유: 상품 id가 사라지면 주문 수정(상품 id로 수량 변경)과 상품 이미지 표시가 깨지기 때문입니다.
 - **`delivery_date` 저장:** 배송 그룹을 컬럼으로 저장해 그룹별 조회와 이메일 병합 시 조회 조건을 단순하게 만들었습니다.
 
 ---
@@ -168,7 +229,7 @@ erDiagram
 | 상품 목록 조회 | `GET` | `/api/products` | 고객·관리자 |
 | 상품 단건 조회 | `GET` | `/api/products/{id}` | 고객·관리자 |
 | 상품 수정 | `PUT` | `/api/products/{id}` | 관리자 |
-| 상품 삭제 | `DELETE` | `/api/products/{id}` | 관리자 |
+| 상품 삭제 (주문 이력이 있어도 가능) | `DELETE` | `/api/products/{id}` | 관리자 |
 
 ### 주문 (Order)
 | 기능 | Method | URL | 사용자 |
@@ -177,8 +238,24 @@ erDiagram
 | 내 주문 조회 | `GET` | `/api/orders?email={email}` | 고객 |
 | 주문 수정 (배송 전만) | `PUT` | `/api/orders/{id}` | 고객 |
 | 주문 취소 (배송 전만) | `DELETE` | `/api/orders/{id}` | 고객 |
-| 주문 검색·페이징 (배송일·상품명·주문일 기간·상태, 모두 선택) | `GET` | `/api/admin/orders?deliveryDate=&productName=&startDate=&endDate=&status=&page=0&size=10&sort=id,desc` | 관리자 |
+| 주문 검색·페이징 | `GET` | `/api/admin/orders` | 관리자 |
 | 배송 상태 변경 | `PUT` | `/api/admin/orders/{id}/status` | 관리자 |
+
+### 관리자 주문 검색 파라미터
+모든 조건은 선택이며, 함께 쓰면 AND로 조합됩니다. 조건을 모두 비우면 전체 주문을 최신순으로 조회합니다.
+
+| 파라미터 | 설명 | 예시 |
+|---|---|---|
+| `deliveryDate` | 배송일(배송 그룹) | `2026-12-01` |
+| `productName` | 주문 당시 상품명 일부 (대소문자 무시, `%`·`_`는 글자 그대로 검색) | `colombia` |
+| `startDate`, `endDate` | 주문일 기간 (끝 날짜 당일 포함) | `2026-11-01` ~ `2026-11-30` |
+| `status` | `ORDERED` / `SHIPPED` / `CANCELED` | `ORDERED` |
+| `page`, `size` | 페이지(0부터), 크기(기본 10, 최대 100) | `page=0&size=10` |
+| `sort` | `id`·`createdAt`·`deliveryDate` 중 하나 | `id,desc` |
+
+```json
+{ "content": [ ... ], "page": 0, "size": 10, "totalElements": 42, "totalPages": 5 }
+```
 
 ### 요청·응답 예시 — 주문 생성
 ```http
@@ -199,136 +276,223 @@ Content-Type: application/json
 {
   "orderId": 12,
   "email": "customer@example.com",
-  "deliveryDate": "2026-11-27",
+  "address": "서울시 강남구 ...",
+  "postcode": "06236",
+  "deliveryDate": "2026-12-01",
   "status": "ORDERED",
-  "totalPrice": 15000,
+  "totalPrice": 17000,
   "items": [
-    { "productId": 1, "name": "원두 상품 1", "price": 5000, "quantity": 2 },
-    { "productId": 3, "name": "원두 상품 3", "price": 5000, "quantity": 1 }
+    { "productId": 1, "name": "Columbia Nariñó", "price": 5000, "quantity": 2 },
+    { "productId": 3, "name": "Ethiopia Yirgacheffe", "price": 7000, "quantity": 1 }
   ]
 }
 ```
 
-> 상세 명세는 Swagger UI(`/swagger-ui/index.html`)와 Notion API 명세서에서 확인할 수 있습니다.
+> 서버 실행 후 `http://localhost:8080/swagger-ui/index.html`에서 전체 명세를 확인하고 직접 호출할 수 있습니다.
 
 ### API 문서 작성 규칙 (Swagger)
-- 서버 실행 후 `http://localhost:8080/swagger-ui/index.html`에서 API 문서를 확인하고 직접 테스트할 수 있습니다.
 - 문서 제목·설명·버전은 `global/config/OpenApiConfig`에서 관리합니다.
-- Controller 클래스에 `@Tag`로 그룹을 구분합니다. 그룹 이름은 아래 3가지로 통일합니다.
-
-  | 태그 | 대상 API |
-  |---|---|
-  | `상품` | `/api/products/**` |
-  | `주문` | `/api/orders/**` (고객) |
-  | `관리자 주문` | `/api/admin/orders/**` |
-
-  ```java
-  @Tag(name = "상품")
-  @RestController
-  public class ProductController { ... }
-  ```
+- Controller 클래스에 `@Tag`로 그룹을 구분합니다: `상품` · `주문` · `관리자 주문`
 - 각 API 메서드에 `@Operation`으로 한 줄 요약을 작성합니다.
-  ```java
-  @Operation(summary = "상품 등록")
-  @PostMapping("/api/products")
-  public ResponseEntity<...> create(...) { ... }
-  ```
 
 ---
 
 ## 🚨 예외 처리 정책
 
-`@RestControllerAdvice` 기반 `GlobalExceptionHandler`에서 예외를 일괄 처리합니다.
+`@RestControllerAdvice` 기반 `GlobalExceptionHandler`에서 예외를 일괄 처리하고, 모든 에러를 같은 형식으로 응답합니다.
 
-| 상황 | HTTP 상태 | 예시 |
-|---|---|---|
-| 입력값 검증 실패 | `400 Bad Request` | 이메일 형식 오류, 수량 0 이하, 가격 음수 |
-| 존재하지 않는 리소스 | `404 Not Found` | 없는 상품·주문 id로 조회·수정·삭제 |
-| 상태 충돌 | `409 Conflict` | 이미 배송된 주문의 수정·취소 |
-| 서버 내부 오류 | `500 Internal Server Error` | 예상하지 못한 예외 |
-
-### 에러 응답 형식
 ```json
 {
-  "status": 404,
-  "code": "PRODUCT_NOT_FOUND",
-  "message": "존재하지 않는 상품입니다. id=99"
+  "status": 409,
+  "code": "ORDER_ALREADY_SHIPPED",
+  "message": "이미 배송된 주문은 수정·취소할 수 없습니다."
 }
 ```
+
+| HTTP | code | 상황 |
+|---|---|---|
+| 400 | `INVALID_INPUT_VALUE` | 입력값 검증 실패 (이메일 형식, 수량 1 ~ 999 밖·병합 후 999 초과, 설명 2000자 초과, 허용하지 않은 정렬 항목, 주문일 시작 > 끝 등) |
+| 404 | `PRODUCT_NOT_FOUND` | 없는 상품 |
+| 404 | `ORDER_NOT_FOUND` | 없는 주문 |
+| 404 | `RESOURCE_NOT_FOUND` | 없는 주소 |
+| 405 | `METHOD_NOT_ALLOWED` | 지원하지 않는 HTTP 메서드 |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | 지원하지 않는 Content-Type |
+| 409 | `ORDER_ALREADY_SHIPPED` | 이미 배송된 주문의 수정·취소 |
+| 409 | `ORDER_ALREADY_CANCELED` | 이미 취소된 주문의 수정·취소·배송 처리 |
+| 409 | `INVALID_ORDER_STATUS_TRANSITION` | 허용되지 않는 상태 변경 |
+| 500 | `INTERNAL_SERVER_ERROR` | 예상하지 못한 예외 (내부 정보는 응답에 노출하지 않음) |
+
+---
+
+## 🧪 테스트
+
+```bash
+cd backend
+./gradlew test
+```
+
+| 종류 | 테스트 클래스 | 검증 내용 |
+|---|---|---|
+| 단위 (순수 자바) | `DeliveryPolicyTest` | 오후 2시 마감 경계값 (13:59:59 / 14:00:00, 날짜·월 경계) — `@ParameterizedTest` |
+| 단위 (도메인) | `OrderTest`, `OrderStatusChangeTest` | 같은 상품 수량 합산·수량 범위(1 ~ 999), 상품 정보 스냅샷, 상태 변경 규칙 |
+| 단위 (Mockito) | `OrderServiceTest`, `ProductServiceTest` | 주문 병합과 알림 이벤트 종류(새 주문/병합), 동시 수정·삭제 (DB 없이 Repository Mock) |
+| 단위 | `SlackOrderNotifierTest` | 알림 메시지 형식, URL이 없거나 Slack 호출이 실패해도 예외 없음 |
+| 통합 (MockMvc) | `ProductControllerTest`, `OrderControllerTest`, `AdminOrderControllerTest` | API 요청·응답, 400·404·409, 검색·페이징·경계값 |
+| 통합 | `GlobalExceptionHandlerTest` | 공통 에러 응답 형식 |
+
+- 테스트는 `test` 프로필(별도 메모리 DB)로 실행되어 개발용 초기 데이터(`BaseInitData`)와 섞이지 않습니다. 통합 테스트에는 `@ActiveProfiles("test")`를 붙입니다.
+- 테스트 메서드 97개 (파라미터 테스트 케이스는 따로 셈)
+- PR마다 GitHub Actions가 백엔드 테스트를 자동 실행합니다.
 
 ---
 
 ## 📁 패키지 구조
 
 ```
-backend/
-└── src/main/java/.../
-    ├── global/
-    │   ├── common/          # 공통 응답 형식
-    │   ├── exception/       # GlobalExceptionHandler, ErrorCode, 커스텀 예외
-    │   └── config/          # Swagger, CORS 설정
-    ├── product/
-    │   ├── controller/
-    │   ├── service/
-    │   ├── repository/
-    │   ├── domain/          # Product Entity
-    │   └── dto/
-    └── order/
-        ├── controller/
-        ├── service/
-        ├── repository/
-        ├── domain/          # Order, OrderItem, OrderStatus, DeliveryPolicy
-        └── dto/
+backend/src/main/java/com/team4/sogogi/
+├── global/
+│   ├── common/          # BaseTimeEntity(생성·수정 시각), PageResponse(페이지 응답)
+│   ├── config/          # OpenApiConfig (Swagger), AsyncConfig (@Async), CorsConfig (배포 프론트 주소 허용)
+│   ├── exception/       # GlobalExceptionHandler, ErrorCode, BusinessException, ApiErrorResponse
+│   └── initData/        # BaseInitData (dev·prod 프로필 초기 상품 4종, 이미 있으면 넣지 않음)
+├── product/
+│   ├── controller/  service/  repository/  dto/
+│   └── domain/          # Product
+└── order/
+    ├── controller/      # OrderController(고객), AdminOrderController(관리자)
+    ├── service/         # OrderService
+    ├── repository/      # OrderRepository, OrderItemRepository, OrderSpecifications(검색 조건)
+    ├── domain/          # Order, OrderItem(상품 정보 스냅샷), OrderStatus, DeliveryPolicy
+    ├── event/           # OrderChangedEvent, SlackOrderNotifier (커밋 후 Slack 알림)
+    └── dto/
 
-frontend/
-└── src/
-    ├── api/                 # axios 인스턴스, API 함수
-    ├── pages/
-    │   ├── customer/        # 상품 목록·주문, 내 주문 조회
-    │   └── admin/           # 상품 관리, 주문 관리
-    └── components/
+frontend/src/
+├── api/                 # axios 인스턴스(client.js), productApi, orderApi
+├── components/
+│   ├── layout/          # CustomerLayout, AdminLayout (고객·관리자 메뉴 분리)
+│   ├── admin/           # ProductFormModal, ConfirmDialog, Pagination
+│   ├── Modal.css        # 모든 모달 공통 스타일
+│   └── ...              # ProductList, ProductDetailModal, CartSummary, OrderForm, OrderEditModal
+├── pages/
+│   ├── customer/        # ProductsPage(주문하기), OrdersPage(내 주문)
+│   └── admin/           # AdminProductsPage, AdminOrdersPage
+├── constants/           # order.js (최대 주문 수량 999, 백엔드와 같은 값)
+└── utils/               # productImage (상품 id → 일러스트)
 ```
 
 ---
 
 ## 👥 팀 구성 및 역할
 
-| 담당 | 이름 | GitHub | 백엔드 | 프론트엔드 |
-|---|---|---|---|---|
-| **A** | 서문준 | [@smj0617](https://github.com/smj0617) | Spring 초기 세팅, 공통 예외 처리, Swagger, 상품 CRUD API | 관리자 상품 관리 화면 |
-| **B** | 김조이 | [@zoek1211](https://github.com/zoek1211) | 주문 생성 API | 고객 상품 목록, 장바구니·주문 폼 화면 |
-| **C** | 문승환 | [@tmdghks-dev](https://github.com/tmdghks-dev) | 고객 주문 조회·수정·취소 API | React 초기 세팅, 고객 주문 조회 화면 |
-| **D** | 우경빈 | [@bin0421](https://github.com/bin0421) | `DeliveryPolicy`(2시 마감), 이메일 병합 로직, 관리자 주문 목록·상태 변경 API | 관리자 주문 관리 화면 |
+| 담당 | 이름 | GitHub | 담당 영역 | 백엔드 | 프론트엔드·기타 |
+|---|---|---|---|---|---|
+| **A** | 서문준 | [@smj0617](https://github.com/smj0617) | **상품 · 관리자 · 검색** | Spring 초기 세팅, Entity, 공통 예외 처리, Swagger, 상품 CRUD·상세설명, 배송 상태 변경, 주문 검색·페이지네이션, Slack 알림 후속(병합 알림·타임아웃) | 관리자 상품 관리·주문 관리 화면, 상품 상세 모달·모달 공통 스타일 |
+| **B** | 김조이 | [@zoek1211](https://github.com/zoek1211) | **주문 · 화면 · 디자인 · CI** | 주문 생성 DTO·API, 초기 데이터(`BaseInitData`) | 고객 상품 목록·장바구니·주문 폼, 레이아웃 분리, 전체 디자인 · CI(백엔드·프론트), CODEOWNERS |
+| **C** | 문승환 | [@tmdghks-dev](https://github.com/tmdghks-dev) | **고객 주문 · 테스트 · 알림** | 내 주문 조회, 주문 수정·취소, 주문 병합 단위 테스트(Mockito), 주문 Slack 알림(이벤트·비동기) | React 초기 세팅, 공통 레이아웃·axios, 고객 주문 조회·수정·취소 화면 |
+| **D** | 우경빈 | [@bin0421](https://github.com/bin0421) | **비즈니스 규칙 · 데이터 무결성** | `DeliveryPolicy`(2시 마감·한국 시각)와 경계값 테스트, 이메일 병합, 관리자 주문 목록 API, 예외 처리 보완, 수량 상한·금액 오버플로 방지, 주문 항목 상품 스냅샷 | 주문 수정 수량 안내, 장바구니 수량 직접 입력 |
 
 ---
 
-## 🤝 협업 규칙
+## 🤝 협업 방식
+
+### 작업 흐름
+```
+이슈 생성(WBS 번호) → feature/* 브랜치 → PR (템플릿 · Closes #이슈)
+  → CI 자동 실행 → 리뷰 · 승인 1명 이상 → Squash and merge → 브랜치 삭제
+```
+
+| 장치 | 내용 |
+|---|---|
+| **브랜치 보호** | `main`·`dev`에 Ruleset 적용: PR + 승인 1명 필수, 새 커밋이 올라오면 기존 승인 무효화, admin도 예외 없음 |
+| **CODEOWNERS** | PR 작성자를 뺀 팀원 전원에게 리뷰 요청이 자동으로 감 |
+| **CI** | 백엔드: `./gradlew test` · 프론트: `npm ci → lint → build` (바뀐 쪽만 실행) |
+| **Squash and merge** | `dev` 이력을 PR당 커밋 1개로 유지 |
+| **머지 순서 조율** | 같은 파일을 고치는 PR은 순서를 합의해 충돌을 줄임 (예: 검색·페이지네이션 #75 → 디자인 #76) |
 
 ### 브랜치 전략
 ```
-main      ← 최종 배포·발표용 (직접 push 금지)
+main      ← 최종 발표용 (직접 push 금지)
  └─ dev   ← 기능 통합 (직접 push 금지)
-     ├─ feature/product-crud
-     ├─ feature/order-create
-     └─ fix/order-cancel-status
+     ├─ feature/*   기능
+     ├─ fix/*       버그 수정
+     └─ chore/*     설정·CI
 ```
-- 작업은 `dev`에서 `feature/*` 브랜치를 만들어 진행합니다.
-- PR을 올릴 때 **본인을 제외한 팀원 전원을 리뷰어로 지정**하고, **1명 이상 승인**하면 `dev`에 merge합니다. (`main`·`dev`는 브랜치 보호 규칙으로 PR + 승인 1명이 필수입니다.)
-- 발표 전날 `dev`를 `main`으로 merge합니다.
 
 ### 커밋 컨벤션
 | 타입 | 설명 | 예시 |
 |---|---|---|
-| `feat` | 새 기능 | `feat: 상품 등록 API 구현` |
-| `fix` | 버그 수정 | `fix: 없는 상품 삭제 시 500 에러 수정` |
+| `feat` | 새 기능 | `feat: 주문 생성 API 구현` |
+| `fix` | 버그 수정 | `fix: 주문 수정 시 수량 최소 1개 안내 문구 추가` |
 | `refactor` | 리팩터링 | `refactor: 주문 병합 로직 Service로 분리` |
-| `test` | 테스트 | `test: 2시 마감 경계값 테스트 추가` |
-| `docs` | 문서 | `docs: README API 명세 업데이트` |
-| `chore` | 설정·빌드 | `chore: Swagger 의존성 추가` |
+| `test` | 테스트 | `test: DeliveryPolicy 오후 2시 마감 경계값 테스트 추가` |
+| `docs` | 문서 | `docs: README 팀원 정보와 실행 방법 추가` |
+| `style` | 화면 디자인 | `style: 화면 디자인 개선 및 상품 이미지 추가` |
+| `chore` | 설정·빌드 | `chore: 프론트엔드 CI 워크플로우 추가` |
 
 ### 회의
-- **데일리 스크럼:** 매일 오전, 컨디션·오늘 할 일·막힌 점 공유
-- **WTL:** 주 1회 (11/30 월), 회의 후 요약을 Slack 팀 채널에 공유
+- **데일리 스크럼:** 매일 오전에 컨디션·오늘 할 일을, 오후에 한 일·막힌 점 등을 공유
+- **WTL:** 매주 금요일, 개인별 준비 현황·액션 플랜·회고 등을 작성
+
+---
+
+## 🔥 트러블슈팅
+
+프로젝트 전체(11/26 ~ 12/1)에서 가장 중요했던 5가지입니다.
+
+<details>
+<summary><b>1. 서버 시간대가 UTC면 오후 2시 마감이 틀어짐</b> (#42, #44)</summary>
+
+- **문제**: 배송 그룹을 나누는 오후 2시 마감이 서버 환경에 따라 다르게 계산될 수 있었다.
+- **원인**: `LocalDateTime.now()`는 서버 시간대를 따른다. 배포 서버가 UTC면 한국 오후 2시가 오전 5시로 계산된다.
+- **해결**: `DeliveryPolicy`에 한국 시각(`Asia/Seoul`) 기준으로 배송일을 계산하는 메서드를 두고, 시각을 인자로 받는 순수 로직으로 분리했다. 덕분에 DB 없이 **경계값 테스트**(`13:59:59.999999999` → 당일, `14:00:00` → 다음 날, 월말·연말·윤년)로 검증할 수 있었다.
+</details>
+
+<details>
+<summary><b>2. 대소문자만 다른 이메일이 다른 고객으로 처리됨 (환경마다 결과가 다름)</b> (#50)</summary>
+
+- **문제**: `A@x.com`과 `a@x.com`이 다른 고객으로 처리돼 주문이 합쳐지지 않았다.
+- **원인**: 개발 DB(H2)는 대소문자를 구분하고, 운영 DB(MySQL)는 기본적으로 구분하지 않는다. **같은 코드가 환경마다 다르게 병합·조회**된다.
+- **해결**: 병합 대상 조회와 내 주문 조회를 모두 `IgnoreCase`로 비교하도록 바꿨다. 병합 대상이 여러 개면 가장 먼저 만든 주문에 합치고(`OrderByIdAsc`), 같은 상품은 수량을 합산, 배송지는 최신 주소로 갱신하도록 규칙을 정했다.
+</details>
+
+<details>
+<summary><b>3. 주문된 상품을 삭제할 수 없음 → 주문 항목에 상품 정보 스냅샷</b> (#43 → #88)</summary>
+
+- **문제**: 관리자가 한 번이라도 주문된 상품을 삭제하면 500이 났다. 또 상품 이름을 바꾸면 과거 주문의 상품명까지 바뀌었다.
+- **원인**: `order_item.product_id`가 상품을 외래키로 참조하고, 주문 내역의 상품명을 상품 테이블에서 실시간으로 읽었다.
+- **1차 해결 (#43)**: 삭제 전에 주문 이력을 확인해 409로 막았다. "확인 → 삭제" 사이에 다른 요청이 끼어드는 경우도 처리했다. 하지만 단종 상품을 목록에서 내릴 방법이 없었다.
+- **최종 해결 (#88)**: 주문 항목에 **주문 당시 상품 id·이름·가격을 값으로 저장**하고 외래키를 없앴다. 이제 주문된 상품도 삭제할 수 있고, 과거 주문은 주문 당시 정보 그대로 보인다. `ON DELETE SET NULL` 대신 외래키를 없앤 이유는 상품 id가 사라지면 주문 수정과 상품 이미지가 깨지기 때문이다.
+</details>
+
+<details>
+<summary><b>4. 페이징 + 컬렉션 fetch join → 메모리 페이징 / N+1</b> (#75)</summary>
+
+- **문제**: 관리자 주문 목록에 페이지네이션을 붙이면서 주문마다 항목·상품을 따로 조회하는 N+1을 피해야 했다.
+- **원인**: 컬렉션(`orderItems`) fetch join에 페이징을 걸면 Hibernate가 **전체 주문을 메모리로 읽은 뒤 자른다.** fetch join을 빼면 N+1이 생긴다.
+- **해결**: ① `findAll(spec, pageable)`로 이번 페이지의 주문 id와 전체 개수만 조회 → ② `@EntityGraph`를 단 `findWithItemsByIdIn(ids)`로 항목·상품을 한 번에 조회. 주문 수와 상관없이 요청당 SQL 3개. 상품명 검색은 JOIN 대신 **`EXISTS` 서브쿼리**로 같은 주문이 중복되거나 전체 개수가 틀어지지 않게 했다.
+</details>
+
+<details>
+<summary><b>5. 주문 요청 중 장바구니를 바꾸면 주문 안 된 상품까지 사라짐</b> (#69)</summary>
+
+- **문제**: 결제 요청 중에 상품을 담거나 수량을 바꾸면, 응답 후 장바구니가 통째로 비워져 실제로 주문되지 않은 상품도 사라졌다. (Slow 3G에서 재현)
+- **원인**: 요청 중에 결제 버튼만 막고 담기·수량 버튼은 막지 않았다.
+- **해결**: 요청 상태를 상위 페이지로 올려 상품 목록·장바구니·주문 폼을 요청 중에 모두 막았다. 결제 버튼을 여러 번 눌러도 주문은 한 번만 들어간다.
+</details>
+
+---
+
+## 💡 배운 점
+
+- **규칙은 도메인에 모으면 흔들리지 않는다.** 2시 마감은 `DeliveryPolicy`, 상태 변경은 `Order.changeStatus()`에 모아 두니, API가 늘어나도 규칙이 한 곳에서 지켜지고 단위 테스트도 쉬웠다.
+- **테스트는 "무엇을" 확인하는지가 중요하다.** HTTP 상태만 보던 테스트가 잘못된 에러 코드를 통과시켰다. 응답 `code`와 경계값(13:59:59 / 14:00:00, 끝 날짜 당일)까지 확인하도록 바꿨다.
+- **같은 파일을 여러 명이 고칠 때는 머지 순서를 먼저 정한다.** 충돌을 개인이 떠안지 않고, 리뷰에서 순서를 합의하니 정리가 빨랐다.
+- **CI와 브랜치 보호는 리뷰어의 시간을 아낀다.** 빌드·테스트를 사람이 매번 돌리지 않아도 되니 리뷰가 설계와 동작에 집중됐다.
+- **화면의 비동기 상태를 끝까지 생각해야 한다.** 요청 중 버튼, 늦게 도착한 응답, 실패 후 목록 갱신처럼 성공 경로 밖의 상황에서 버그가 많이 나왔다.
+- **"지킬 데이터"와 "참조할 데이터"를 나눠 설계한다.** 처음에는 외래키로 상품을 참조해 주문된 상품을 지울 수 없었다(409). 주문 당시 상품명·가격을 주문 항목에 값으로 남기자, 상품은 자유롭게 바꾸거나 지워도 과거 주문은 그대로 지켜졌다. (#43 → #88)
+- **검증은 입구(DTO)와 규칙(도메인) 두 겹으로 둔다.** 요청 검증(`@Max`)만으로는 병합처럼 요청을 거치지 않는 경로를 막지 못했다. 수량 범위를 `OrderItem` 안에서 검사하니 생성·병합·수정 어느 길로 와도 같은 규칙이 지켜졌다. (#84 → #86)
+- **부가 기능은 핵심 흐름을 방해하지 않게 분리한다.** Slack 알림을 커밋 후(`AFTER_COMMIT`) 별도 스레드(`@Async`)에서 보내고 실패는 로그로만 남겨, 알림이 느리거나 실패해도 주문은 영향을 받지 않게 했다. 리뷰에서 타임아웃이 없으면 스레드가 멈출 수 있다는 점을 찾아 후속 PR로 보완했다. (#85 → #89)
+- **리뷰는 다음 PR로 이어질 때 완성된다.** merge 뒤에 나온 지적도 흘려보내지 않고 이슈·후속 PR로 남기니(#86, #89), 기능 동결 전까지 작은 결함을 빠르게 줄일 수 있었다.
 
 ---
 
@@ -336,46 +500,36 @@ main      ← 최종 배포·발표용 (직접 push 금지)
 
 | 날짜 | 단계 | 주요 작업 |
 |---|---|---|
-| 11/26 (목) | 기획·설계 | 역할 분담, ERD·API 명세 확정, Spring·React 초기 세팅 |
-| 11/27 (금) | 개발 | 상품 CRUD, 주문 생성, 2시 마감 로직과 단위 테스트 |
-| 11/30 (월) | 개발 | 이메일 병합, 주문 수정·취소, 관리자 주문 API, WTL |
-| 12/01 (화) | 개발 | 고객·관리자 화면 연동, 병합 단위 테스트 |
-| 12/02 (수) | 마무리 | 통합 테스트, 12:00 기능 동결, 배포, PPT 작성 |
-| 12/03 (목) | 제출·발표 | **13:00 까지 제출, 14:00 발표** |
+| 11/26 (목) | 기획·설계 | 역할 분담, ERD·API 명세 확정, Spring·React 초기 세팅, 협업 규칙(브랜치 보호·CODEOWNERS) |
+| 11/27 (금) | 개발 | 상품 CRUD, 주문 생성, 2시 마감 로직·경계값 테스트, 공통 예외 처리, 백엔드 CI |
+| 11/30 (월) | 개발 | 이메일 병합, 주문 수정·취소, 배송 상태 변경, 고객·관리자 화면 연동, 프론트 CI, 검색·페이지네이션, 디자인 |
+| 12/01 (화) | 개발 보완·마무리 | 버그 수정, 통합 테스트, **기능 동결**, README 정리 |
+| 12/02 (수) | 발표 준비 | PPT·시연 준비 |
+| 12/03 (목) | 제출·발표 | 최종 제출, 발표 |
 
 ---
 
 ## 🔥 심화 과제
 
-> 기본 요구 사항을 모두 달성한 뒤 아래 과제 중 선택해 진행합니다.
-> 
-> 모든 과제는 기본 요구 사항을 끝낸 뒤 시간 여유가 있을 때 진행합니다.
-> 
-> 상태: ⬜ 미진행 → 🟨 진행 중 → ✅ 완료
+> 상태: ⬜ 미진행 → 🟨 진행 중 → ✅ 완료 · 진행 안 함 = 일정상 하지 않기로 결정
 
-### 1. 인프라 & 배포 (Deployment)
-| 과제 | 내용 | 상태 |
+| 분류 | 과제 | 상태 |
 |---|---|---|
-| 클라우드 서비스를 활용한 배포 | Spring Boot 서버와 DB는 Railway에, 프론트엔드는 Vercel에 배포 (DB는 H2 사용 가능) → Railway MySQL 사용, [배포 주소](#-배포-주소) | 🟨 진행 중 |
-| 커스텀 도메인 연결 및 HTTPS 적용 | 배포한 서비스에 고유 도메인을 연결하고 SSL 인증서 적용 | ⬜ 미진행 |
+| 테스트 | 핵심 비즈니스 로직 단위 테스트 — 주문 병합 (JUnit·Mockito) | ✅ (#32, #72) |
+| 테스트 | 경계 조건 테스트 — 13:59:59 / 14:00:00 배송 그룹 분리 | ✅ (#23, #44) |
+| 데이터·조회 | 주문 검색 및 서버 사이드 페이지네이션 | ✅ (#55, #75) |
+| 데이터·조회 | 관리자 통계 대시보드 (일별·월별 매출, Top 3) | 진행 안 함 |
+| 인프라 | 클라우드 배포 (Railway + Vercel, MySQL) | ✅ (#54, #90) · [배포 주소](#-배포-주소) |
+| 인프라 | 커스텀 도메인 연결 및 HTTPS | ⬜ |
+| 실시간 알림 | 관리자 실시간 주문 알림 (SSE) | 진행 안 함 |
+| 실시간 알림 | 주문 완료 메신저 알림(Slack) 및 비동기 처리 | ✅ (#52, #85, #89) |
 
-### 2. 데이터 분석 & 조회 (Data & Query)
-| 과제 | 내용 | 상태 |
-|---|---|---|
-| 관리자 통계 대시보드 | 일별·월별 매출 통계, 가장 많이 팔린 원두 Top 3 등 집계(Aggregation) 쿼리를 작성하고 관리자 페이지에 시각화 | ⬜ 미진행 |
-| 주문 검색 및 페이지네이션 | 서버 사이드 페이징 적용, 상품명·주문일·주문 및 배송 상태 기반 검색 | ⬜ 미진행 |
-
-### 3. 실시간 알림 시스템 (Real-time Notification)
-| 과제 | 내용 | 상태 |
-|---|---|---|
-| 관리자 실시간 주문 알림 | 고객이 주문을 완료하면 관리자 페이지에 새로고침 없이 알림 팝업 표시 (SSE 또는 WebSocket) | ⬜ 미진행 |
-| 외부 메신저 연동 및 메시지 큐 적용 | 주문 완료 이벤트를 Discord Webhook 등으로 발송. 주문 처리와 알림 발송 로직을 분리하고 메시지 큐(RabbitMQ, Kafka, Spring 내부 Event 등)로 비동기 처리 | ⬜ 미진행 |
-
-### 4. 비즈니스 로직 검증 및 테스트 자동화 (Test Code)
-| 과제 | 내용 | 상태 |
-|---|---|---|
-| 핵심 비즈니스 로직 단위 테스트 | "오후 2시 전후 주문 분리"와 "동일 이메일 기준 당일 주문 병합" 로직을 DB 없이 JUnit5·Mockito로 검증 | ⬜ 미진행 |
-| 경계 조건 및 예외 상황 테스트 | 13:59:59 주문과 14:00:00 주문이 각각 올바른 배송 그룹으로 분류되는지 경계값 테스트 | ⬜ 미진행 |
+### 알고 있는 개선 과제
+- 동시성: `Order`에 낙관적 락(`@Version`)이 없어 고객 수정과 관리자 상태 변경이 동시에 일어나면 나중 요청이 덮어쓸 수 있음
+- 주문 수정에서 상품 빼기: 지금은 주문 취소 후 다시 주문해야 함
+- 삭제된 상품의 수량 변경: 삭제된 상품이 든 배송 전 주문은 주문 수정으로 수량을 늘릴 수 있음 → 막을지 정책 결정 필요
+- 고객 이메일이 Slack 알림에 그대로 표시됨 → 일부 가리기 검토
+- 배포 시 서버 시간대를 `Asia/Seoul`로 맞추기 (주문일 검색 기준)
 
 ---
 
@@ -404,7 +558,12 @@ cd backend
 | `/swagger-ui/index.html` | API 문서 · 직접 호출 |
 | `/h2-console` | DB 콘솔 (JDBC URL `jdbc:h2:mem:sogogi`, User `sa`, Password 없음) |
 
-> 개발 환경은 메모리 DB(H2)라서 서버를 끄면 데이터가 초기화됩니다.
+> 개발 환경은 메모리 DB(H2)라 서버를 끄면 데이터가 초기화됩니다. 서버를 켜면 원두 상품 4종이 자동으로 들어갑니다. (`BaseInitData`)
+
+> **Slack 알림 (선택):** 환경 변수 `SLACK_WEBHOOK_URL`에 Incoming Webhook 주소를 넣으면 주문·수정·취소 알림이 갑니다. 비어 있으면 알림 없이 그대로 동작합니다. URL은 저장소에 커밋하지 않습니다.
+> ```bash
+> SLACK_WEBHOOK_URL=https://hooks.slack.com/services/... ./gradlew bootRun
+> ```
 
 ### 3. 프론트엔드 실행 (http://localhost:5173)
 새 터미널에서 실행합니다.
@@ -417,23 +576,27 @@ npm run dev
 
 ### 4. 테스트
 ```bash
-cd backend
+# 백엔드 테스트 (backend 폴더에서)
 ./gradlew test
+
+# 프론트 검사·빌드 (frontend 폴더에서)
+npm run lint
+npm run build
 ```
 
-### 5. 배포 환경
+### 5. 배포 환경 변수
+| 위치 | 변수 | 설명 |
+|---|---|---|
+| Railway (백엔드) | `SPRING_PROFILES_ACTIVE` | `Dockerfile`에서 `prod`로 설정됨 (MySQL, `ddl-auto: update`) |
+| Railway (백엔드) | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL 접속 정보 |
+| Railway (백엔드) | `PORT` | Railway가 정해 주는 포트 (로컬은 8080) |
+| Railway (백엔드) | `CORS_ALLOWED_ORIGINS` | 배포된 프론트 주소 (여러 개면 쉼표로 구분) |
+| Railway (백엔드) | `SLACK_WEBHOOK_URL` | Slack 알림 (선택) |
+| Vercel (프론트) | `VITE_API_BASE_URL` | 백엔드 주소. 로컬은 비워 두면 Vite 프록시 사용 |
+
 | 구분 | 서비스 | 설정 |
 |---|---|---|
-| 백엔드 | Railway (Root Directory `backend`, `Dockerfile` 빌드, `prod` 프로필) | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS` |
-| DB | Railway MySQL | 백엔드 변수에서 `${{MySQL.MYSQLHOST}}` 등으로 참조 |
+| 백엔드 | Railway (Root Directory `backend`, `Dockerfile` 빌드, `prod` 프로필) | DB 변수는 `${{MySQL.MYSQLHOST}}` 등으로 MySQL 서비스 값을 참조 |
 | 프론트엔드 | Vercel (Root Directory `frontend`, Vite) | `VITE_API_BASE_URL` (백엔드 주소, 끝에 `/` 없이) |
 
 > 배포는 팀원 개인 계정의 fork(`smj0617/NBE14-16-1-team4-sogogi`)의 `dev` 브랜치와 연결되어 있습니다. 이 저장소의 `dev`에 머지한 뒤 fork에서 **Sync fork**를 눌러야 배포에 반영됩니다.
-
-### 문제 해결
-| 증상 | 해결 |
-|---|---|
-| `permission denied: ./gradlew` | `git pull`로 최신 `dev` 받기, 또는 `sh ./gradlew bootRun` |
-| IntelliJ에서 `backApplication`을 찾을 수 없음 | `Edit Configurations`에서 삭제 후 `SogogiApplication` ▶로 실행 |
-| H2 콘솔 `Database not found` | JDBC URL을 `jdbc:h2:mem:sogogi`로 입력 |
-| Lombok 코드에 빨간 줄 | IntelliJ `Settings → Build → Compiler → Annotation Processors` → Enable annotation processing |
