@@ -42,4 +42,6 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // 테스트는 main()을 거치지 않으므로 JVM 옵션으로 한국 시간을 준다 (CI 기본값은 UTC)
+    jvmArgs("-Duser.timezone=Asia/Seoul")
 }
