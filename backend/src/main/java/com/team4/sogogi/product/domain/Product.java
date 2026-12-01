@@ -31,6 +31,8 @@ public class Product extends BaseTimeEntity {
     @Column(nullable = false)
     private int price;
 
+    // 원두 상세설명 (여러 줄 일반 텍스트). 기본 255자로는 부족해 2000자로 늘린다.
+    @Column(length = 2000)
     private String description;
 
     @Builder

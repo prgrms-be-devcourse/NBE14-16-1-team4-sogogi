@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './Modal.css'
 import { MAX_QUANTITY } from '../constants/order.js'
 // 수량 입력값(문자열)이 1 ~ MAX_QUANTITY 사이의 정수인지
 const isValidQuantity = (value) => value !== '' && Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= MAX_QUANTITY

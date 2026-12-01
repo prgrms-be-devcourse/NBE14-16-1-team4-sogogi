@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import '../Modal.css'
 
 export default function ConfirmDialog({ title, message, confirmLabel = '확인', onConfirm, onClose }) {
     const [error, setError] = useState('')

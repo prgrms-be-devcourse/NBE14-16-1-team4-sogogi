@@ -1,0 +1,85 @@
+/* 모든 모달(고객·관리자)이 함께 쓰는 기본 스타일.
+   각 모달 컴포넌트가 직접 불러오므로 어느 페이지 CSS가 로드됐는지와 상관없이 적용된다.
+   모달별 차이(.modal--wide, .product-detail 등)는 각 페이지 CSS에서 .modal.xxx로 덮는다. */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(28, 20, 16, 0.55);
+    z-index: 10;
+}
+
+.modal {
+    width: 100%;
+    max-width: 460px;
+    padding: 28px 32px;
+    border-radius: 4px;
+    border-top: 3px solid var(--gold);
+    background: #faf7f2;
+    box-shadow: var(--shadow);
+    text-align: left;
+}
+
+.modal h2 {
+    margin: 0 0 20px;
+    font-size: 24px;
+    color: var(--text-h);
+}
+
+.modal-eyebrow {
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.modal form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 라벨: 작고 자간 넓게 (고객 주문 폼과 같은 모양) */
+.modal label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text);
+}
+
+.modal input,
+.modal textarea {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: normal;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: #fff;
+    color: var(--text-h);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.modal input:focus,
+.modal textarea:focus {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 1px;
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getProducts } from '../../api/productApi.js'
 import { createOrder } from '../../api/orderApi.js'
 import ProductList from '../../components/ProductList.jsx'
+import ProductDetailModal from '../../components/ProductDetailModal.jsx'
 import CartSummary from '../../components/CartSummary.jsx'
 import OrderForm from '../../components/OrderForm.jsx'
 import { MAX_QUANTITY } from '../../constants/order.js'
@@ -13,6 +14,7 @@ export default function ProductsPage() {
     const [error, setError] = useState('')         // 에러 메시지
     const [cart, setCart] = useState([])           // 장바구니: [{ product, quantity }]
     const [ordering, setOrdering] = useState(false) // 주문 요청 중인지 (요청 중에는 장바구니 수정을 막는다)
+    const [selected, setSelected] = useState(null)  // 상세설명 모달로 보고 있는 상품
 
     // 화면이 처음 열릴 때 상품 목록을 한 번 불러온다.
     useEffect(() => {
@@ -107,7 +109,7 @@ export default function ProductsPage() {
                 <h2>상품 목록</h2>
                 {loading && <p className="empty">상품을 불러오는 중...</p>}
                 {error && <p className="error-message" role="alert">{error}</p>}
-                {!loading && !error && <ProductList products={products} onAdd={addToCart} disabled={ordering} />}
+                {!loading && !error && <ProductList products={products} onAdd={addToCart} onSelect={setSelected} disabled={ordering} />}
             </section>
 
             {/* 제목은 카드 밖에 두어 왼쪽 '상품 목록'과 제목·카드 높이를 맞춘다. */}
@@ -118,6 +120,16 @@ export default function ProductsPage() {
                     <OrderForm disabled={cart.length === 0} submitting={ordering} onSubmit={handleOrder} />
                 </div>
             </aside>
+
+            {/* 상세설명 모달: 페이지 이동 없이 띄워서 장바구니가 그대로 유지된다. */}
+            {selected && (
+                <ProductDetailModal
+                    product={selected}
+                    onAdd={addToCart}
+                    onClose={() => setSelected(null)}
+                    disabled={ordering}
+                />
+            )}
         </div>
     )
 }
