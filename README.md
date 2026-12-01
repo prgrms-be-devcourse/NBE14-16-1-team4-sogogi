@@ -4,6 +4,13 @@
 > 
 > 데브코스 1차 팀 프로젝트 (2026.11.26 ~ 2026.12.03)
 
+### 🌐 배포 주소
+| 구분 | 주소 |
+|---|---|
+| 서비스 (고객) | https://nbe-14-16-1-team4-sogogi.vercel.app |
+| 관리자 페이지 | https://nbe-14-16-1-team4-sogogi.vercel.app/admin |
+| API 문서 (Swagger) | https://nbe14-16-1-team4-sogogi-production.up.railway.app/swagger-ui/index.html |
+
 ---
 
 ## 📌 목차
@@ -349,7 +356,7 @@ main      ← 최종 배포·발표용 (직접 push 금지)
 ### 1. 인프라 & 배포 (Deployment)
 | 과제 | 내용 | 상태 |
 |---|---|---|
-| 클라우드 서비스를 활용한 배포 | Spring Boot 서버와 DB는 Railway에, 프론트엔드는 Vercel에 배포 (DB는 H2 사용 가능) | ⬜ 미진행 |
+| 클라우드 서비스를 활용한 배포 | Spring Boot 서버와 DB는 Railway에, 프론트엔드는 Vercel에 배포 (DB는 H2 사용 가능) → Railway MySQL 사용, [배포 주소](#-배포-주소) | 🟨 진행 중 |
 | 커스텀 도메인 연결 및 HTTPS 적용 | 배포한 서비스에 고유 도메인을 연결하고 SSL 인증서 적용 | ⬜ 미진행 |
 
 ### 2. 데이터 분석 & 조회 (Data & Query)
@@ -413,6 +420,15 @@ npm run dev
 cd backend
 ./gradlew test
 ```
+
+### 5. 배포 환경
+| 구분 | 서비스 | 설정 |
+|---|---|---|
+| 백엔드 | Railway (Root Directory `backend`, `Dockerfile` 빌드, `prod` 프로필) | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS` |
+| DB | Railway MySQL | 백엔드 변수에서 `${{MySQL.MYSQLHOST}}` 등으로 참조 |
+| 프론트엔드 | Vercel (Root Directory `frontend`, Vite) | `VITE_API_BASE_URL` (백엔드 주소, 끝에 `/` 없이) |
+
+> 배포는 팀원 개인 계정의 fork(`smj0617/NBE14-16-1-team4-sogogi`)의 `dev` 브랜치와 연결되어 있습니다. 이 저장소의 `dev`에 머지한 뒤 fork에서 **Sync fork**를 눌러야 배포에 반영됩니다.
 
 ### 문제 해결
 | 증상 | 해결 |
