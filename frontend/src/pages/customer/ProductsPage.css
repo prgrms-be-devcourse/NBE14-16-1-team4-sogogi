@@ -363,7 +363,8 @@
     outline-offset: 2px;
 }
 
-.product-detail {
+/* 공통 .modal(components/Modal.css)의 460px보다 우선하도록 .modal을 붙여 우선순위를 높인다 */
+.modal.product-detail {
     max-width: 560px;
     max-height: calc(100vh - 32px);
     overflow-y: auto;

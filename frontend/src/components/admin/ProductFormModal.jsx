@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import '../Modal.css'
 
 const EMPTY_FORM = { name: '', category: '', price: '', description: '' }
 const DESCRIPTION_MAX = 2000 // 백엔드 ProductRequest @Size(max = 2000)과 맞춘다

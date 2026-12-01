@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './Modal.css'
 // 수량 입력값(문자열)이 1 이상의 정수인지
 const isValidQuantity = (value) => value !== '' && Number.isInteger(Number(value)) && Number(value) >= 1
 // 안내 문구를 보여 줄지: 1이거나, 1보다 작은 값을 입력했을 때

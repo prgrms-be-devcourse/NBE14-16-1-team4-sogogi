@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import './Modal.css'
 import { productImage } from '../utils/productImage.js'
 
 // 고객용 상품 상세 모달. 설명을 보여 주고, 그 자리에서 장바구니에 담을 수 있다.
