@@ -59,11 +59,11 @@ export default function OrderEditModal({ order, onSubmit, onClose }) {
                 <form onSubmit={handleSubmit} noValidate>
                     <label>
                         주소
-                        <input value={address} onChange={(e) => setAddress(e.target.value)} autoFocus />
+                        <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={255} autoFocus />
                     </label>
                     <label>
                         우편번호
-                        <input value={postcode} onChange={(e) => setPostcode(e.target.value)} />
+                        <input value={postcode} onChange={(e) => setPostcode(e.target.value)} maxLength={255} />
                     </label>
 
                     {order.items.map((item) => (

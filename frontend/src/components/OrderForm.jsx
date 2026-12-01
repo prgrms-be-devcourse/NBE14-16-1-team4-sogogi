@@ -57,15 +57,15 @@ export default function OrderForm({ disabled, submitting, onSubmit }) {
         <form className="order-form" onSubmit={handleSubmit} noValidate>
             <label>
                 이메일
-                <input name="email" type="email" value={form.email} onChange={handleChange} />
+                <input name="email" type="email" value={form.email} onChange={handleChange} maxLength={255} />
             </label>
             <label>
                 주소
-                <input name="address" value={form.address} onChange={handleChange} />
+                <input name="address" value={form.address} onChange={handleChange} maxLength={255} />
             </label>
             <label>
                 우편번호
-                <input name="postcode" value={form.postcode} onChange={handleChange} />
+                <input name="postcode" value={form.postcode} onChange={handleChange} maxLength={255} />
             </label>
 
             <p className="notice">당일 오후 2시 이후의 주문은 다음 날 배송이 시작됩니다.</p>
