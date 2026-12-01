@@ -11,6 +11,10 @@ spring:
         # 페이지 크기(size)를 크게 보내도 한 번에 100건까지만 조회한다.
         max-page-size: 100
 
+# 주문 완료 Slack 알림. 비어 있으면 알림을 보내지 않는다. (URL은 커밋하지 말고 환경 변수로)
+slack:
+  webhook-url: ${SLACK_WEBHOOK_URL:}
+
 ---
 spring:
   config:

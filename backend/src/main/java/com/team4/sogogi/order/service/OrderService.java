@@ -11,10 +11,12 @@ import com.team4.sogogi.order.dto.OrderCreateRequest;
 import com.team4.sogogi.order.dto.OrderItemRequest;
 import com.team4.sogogi.order.dto.OrderResponse;
 import com.team4.sogogi.order.dto.OrderUpdateRequest;
+import com.team4.sogogi.order.event.OrderChangedEvent;
 import com.team4.sogogi.order.repository.OrderRepository;
 import com.team4.sogogi.product.domain.Product;
 import com.team4.sogogi.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -47,6 +49,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final DeliveryPolicy deliveryPolicy;
+    private final ApplicationEventPublisher eventPublisher;
 
     public List<OrderResponse> findByEmail(String email) {
         return orderRepository.findByEmailIgnoreCaseOrderByCreatedAtDesc(email).stream()
@@ -135,7 +138,10 @@ public class OrderService {
             order.addItem(product, itemRequest.quantity());
         }
 
-        return OrderResponse.from(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        // 알림은 커밋 후 리스너(SlackOrderNotifier)가 비동기로 보낸다. 실패해도 주문에는 영향 없음
+        eventPublisher.publishEvent(OrderChangedEvent.of(OrderChangedEvent.Type.CREATED, saved));
+        return OrderResponse.from(saved);
     }
 
     /** 고객 주문 취소: 행을 지우지 않고 CANCELED로 바꾼다. 배송 전(ORDERED)만 가능. */
@@ -143,6 +149,7 @@ public class OrderService {
     public OrderResponse cancel(Long id) {
         Order order = findOrder(id);
         order.cancel();
+        eventPublisher.publishEvent(OrderChangedEvent.of(OrderChangedEvent.Type.CANCELED, order));
         return OrderResponse.from(order);
     }
 
@@ -154,6 +161,7 @@ public class OrderService {
         for (OrderItemRequest item : request.items()) {
             order.changeItemQuantity(item.productId(), item.quantity());
         }
+        eventPublisher.publishEvent(OrderChangedEvent.of(OrderChangedEvent.Type.UPDATED, order));
         return OrderResponse.from(order);
     }
 
