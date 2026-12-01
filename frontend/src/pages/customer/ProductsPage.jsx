@@ -38,14 +38,28 @@ export default function ProductsPage() {
 
     const increase = (productId) => {
         setCart((prev) => prev.map((item) =>
-            item.product.id === productId ? { ...item, quantity: item.quantity + 1 } : item))
+            item.product.id === productId ? { ...item, quantity: (Number(item.quantity) || 0) + 1 } : item))
     }
 
     // 1개에서 줄이면 목록에서 뺀다.
     const decrease = (productId) => {
         setCart((prev) => prev
-            .map((item) => item.product.id === productId ? { ...item, quantity: item.quantity - 1 } : item)
+            .map((item) => item.product.id === productId ? { ...item, quantity: (Number(item.quantity) || 0) - 1 } : item)
             .filter((item) => item.quantity > 0))
+    }
+
+    // 직접 입력: 숫자만 남기고, 입력 중에는 빈 값을 허용한다(지우고 다시 쓰기).
+    const changeQuantity = (productId, value) => {
+        const digits = value.replace(/\D/g, '')
+        const next = digits === '' ? '' : Number(digits)
+        setCart((prev) => prev.map((item) =>
+            item.product.id === productId ? { ...item, quantity: next } : item))
+    }
+
+    // 입력칸을 벗어날 때 빈 값·0 이하면 1로 맞춘다. (빼려면 × 버튼)
+    const normalizeQuantity = (productId) => {
+        setCart((prev) => prev.map((item) =>
+            item.product.id === productId && !(item.quantity >= 1) ? { ...item, quantity: 1 } : item))
     }
 
     const remove = (productId) => {
@@ -55,6 +69,10 @@ export default function ProductsPage() {
     // 주문 성공 시 장바구니를 비우고, 서버가 돌려준 주문을 OrderForm에 넘긴다.
     // 요청 중에는 장바구니를 바꾸지 못하게 막아, 보낸 주문 내용과 비우는 장바구니가 어긋나지 않게 한다.
     const handleOrder = async (form) => {
+        // 수량을 지운 채로 주문하면 서버까지 보내지 않고 안내한다. (OrderForm이 메시지를 보여 준다)
+        if (cart.some((item) => !(Number(item.quantity) >= 1))) {
+            throw new Error('수량을 1개 이상 입력해 주세요.')
+        }
         setOrdering(true)
         try {
             const order = await createOrder({
@@ -95,7 +113,7 @@ export default function ProductsPage() {
             <aside className="order-summary-col">
                 <h2>주문 요약</h2>
                 <div className="order-summary">
-                    <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onRemove={remove} disabled={ordering} />
+                    <CartSummary cart={cart} onIncrease={increase} onDecrease={decrease} onChangeQuantity={changeQuantity} onBlurQuantity={normalizeQuantity} onRemove={remove} disabled={ordering} />
                     <OrderForm disabled={cart.length === 0} submitting={ordering} onSubmit={handleOrder} />
                 </div>
             </aside>
