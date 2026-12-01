@@ -4,6 +4,13 @@
 >
 > 백엔드 데브코스 14기 16회차 1차 프로젝트 · 4팀 소고기 (2026.11.26 ~ 2026.12.03)
 
+### 🌐 배포 주소
+| 구분 | 주소 |
+|---|---|
+| 서비스 (고객) | https://nbe-14-16-1-team4-sogogi.vercel.app |
+| 관리자 페이지 | https://nbe-14-16-1-team4-sogogi.vercel.app/admin/products |
+| API 문서 (Swagger) | https://nbe14-16-1-team4-sogogi-production.up.railway.app/swagger-ui/index.html |
+
 <img alt="주문하기 화면" src="docs/screenshots/1-order.png" />
 
 ---
@@ -512,7 +519,7 @@ main      ← 최종 발표용 (직접 push 금지)
 | 테스트 | 경계 조건 테스트 — 13:59:59 / 14:00:00 배송 그룹 분리 | ✅ (#23, #44) |
 | 데이터·조회 | 주문 검색 및 서버 사이드 페이지네이션 | ✅ (#55, #75) |
 | 데이터·조회 | 관리자 통계 대시보드 (일별·월별 매출, Top 3) | 진행 안 함 |
-| 인프라 | 클라우드 배포 (Railway + Vercel) | 🟨 설정 완료 (#90), 배포 진행 중 (#54) |
+| 인프라 | 클라우드 배포 (Railway + Vercel, MySQL) | ✅ (#54, #90) · [배포 주소](#-배포-주소) |
 | 인프라 | 커스텀 도메인 연결 및 HTTPS | ⬜ |
 | 실시간 알림 | 관리자 실시간 주문 알림 (SSE) | 진행 안 함 |
 | 실시간 알림 | 주문 완료 메신저 알림(Slack) 및 비동기 처리 | ✅ (#52, #85, #89) |
@@ -586,3 +593,10 @@ npm run build
 | Railway (백엔드) | `CORS_ALLOWED_ORIGINS` | 배포된 프론트 주소 (여러 개면 쉼표로 구분) |
 | Railway (백엔드) | `SLACK_WEBHOOK_URL` | Slack 알림 (선택) |
 | Vercel (프론트) | `VITE_API_BASE_URL` | 백엔드 주소. 로컬은 비워 두면 Vite 프록시 사용 |
+
+| 구분 | 서비스 | 설정 |
+|---|---|---|
+| 백엔드 | Railway (Root Directory `backend`, `Dockerfile` 빌드, `prod` 프로필) | DB 변수는 `${{MySQL.MYSQLHOST}}` 등으로 MySQL 서비스 값을 참조 |
+| 프론트엔드 | Vercel (Root Directory `frontend`, Vite) | `VITE_API_BASE_URL` (백엔드 주소, 끝에 `/` 없이) |
+
+> 배포는 팀원 개인 계정의 fork(`smj0617/NBE14-16-1-team4-sogogi`)의 `dev` 브랜치와 연결되어 있습니다. 이 저장소의 `dev`에 머지한 뒤 fork에서 **Sync fork**를 눌러야 배포에 반영됩니다.
