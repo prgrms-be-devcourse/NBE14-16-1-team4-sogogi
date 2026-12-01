@@ -219,19 +219,29 @@ class ProductControllerTest {
     }
 
     @Test
-    void 주문_이력이_있는_상품_삭제시_409() throws Exception {
+    void 주문된_상품을_삭제해도_과거_주문은_유지된다() throws Exception {
         Product product = saveProduct("A", 5000);
+        Long productId = product.getId();
         Order order = Order.builder()
                 .email("a@example.com").address("서울").postcode("06236")
                 .deliveryDate(LocalDate.of(2026, 11, 27))
                 .build();
-        order.addOrderItem(OrderItem.builder().product(product).quantity(1).build());
+        order.addOrderItem(OrderItem.builder().product(product).quantity(2).build());
         em.persist(order);
         em.flush();
 
-        mockMvc.perform(delete("/api/products/{id}", product.getId()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("PRODUCT_HAS_ORDERS"));
+        mockMvc.perform(delete("/api/products/{id}", productId))
+                .andExpect(status().isNoContent());
+
+        em.flush();
+        em.clear();   // 캐시가 아닌 DB에서 다시 읽어 확인
+
+        mockMvc.perform(get("/api/orders").param("email", "a@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].items[0].productId").value(productId))
+                .andExpect(jsonPath("$[0].items[0].name").value("A"))
+                .andExpect(jsonPath("$[0].items[0].price").value(5000))
+                .andExpect(jsonPath("$[0].totalPrice").value(10000));
     }
 
     @Test

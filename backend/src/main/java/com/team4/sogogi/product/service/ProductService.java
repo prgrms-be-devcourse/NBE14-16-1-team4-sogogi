@@ -2,13 +2,11 @@ package com.team4.sogogi.product.service;
 
 import com.team4.sogogi.global.exception.BusinessException;
 import com.team4.sogogi.global.exception.ErrorCode;
-import com.team4.sogogi.order.repository.OrderItemRepository;
 import com.team4.sogogi.product.domain.Product;
 import com.team4.sogogi.product.dto.ProductRequest;
 import com.team4.sogogi.product.dto.ProductResponse;
 import com.team4.sogogi.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -22,7 +20,6 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
-    private final OrderItemRepository orderItemRepository;
 
     @Transactional
     public ProductResponse create(ProductRequest request) {
@@ -54,19 +51,13 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
-    /** 주문 이력이 있는 상품은 과거 주문 내역 보존을 위해 삭제하지 않는다. (409) */
+    /** 주문 항목은 상품 정보를 스냅샷으로 들고 있어서, 상품을 지워도 과거 주문 내역은 유지된다. */
     @Transactional
     public void delete(Long id) {
         Product product = getProduct(id);
-        if (orderItemRepository.existsByProductId(id)) {
-            throw new BusinessException(ErrorCode.PRODUCT_HAS_ORDERS, "id=" + id);
-        }
         productRepository.delete(product);
         try {
             productRepository.flush();
-        } catch (DataIntegrityViolationException e) {
-            // 확인 직후 다른 트랜잭션이 이 상품을 주문해 FK 위반
-            throw new BusinessException(ErrorCode.PRODUCT_HAS_ORDERS, "id=" + id);
         } catch (OptimisticLockingFailureException e) {
             // 조회 직후 다른 요청이 먼저 삭제해 DELETE 대상 행이 없음
             throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND, "id=" + id);

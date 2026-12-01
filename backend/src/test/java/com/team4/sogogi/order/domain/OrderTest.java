@@ -3,7 +3,8 @@ package com.team4.sogogi.order.domain;
 import com.team4.sogogi.global.exception.BusinessException;
 import com.team4.sogogi.product.domain.Product;
 import org.junit.jupiter.api.Test;
-
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,8 +12,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OrderTest {
 
+    private long nextProductId = 1;
+
+    // 저장된 상품처럼 id를 붙인다. (OrderItem은 상품 id로 같은 상품인지 판단)
     private Product product(String name, int price) {
-        return Product.builder().name(name).category("커피콩").price(price).description("설명").build();
+        Product product = Product.builder().name(name).category("커피콩").price(price).description("설명").build();
+        ReflectionTestUtils.setField(product, "id", nextProductId++);
+        return product;
     }
 
     private Order order() {
@@ -90,5 +96,18 @@ class OrderTest {
                 .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> OrderItem.builder().product(product).quantity(OrderItem.MAX_QUANTITY + 1).build())
                 .isInstanceOf(BusinessException.class);
+    }
+    
+    @Test
+    void 주문_항목은_주문_당시_상품명과_가격을_보관한다() {
+        Order order = order();
+        Product product = product("A", 5000);
+        order.addItem(product, 1);
+
+        product.update("A-이름변경", "커피콩", 9000, "설명");   // 주문 후 상품 수정
+
+        OrderItem item = order.getOrderItems().get(0);
+        assertThat(item.getProductName()).isEqualTo("A");
+        assertThat(item.getPrice()).isEqualTo(5000);
     }
 }

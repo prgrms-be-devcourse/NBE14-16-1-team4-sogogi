@@ -71,7 +71,7 @@ public final class OrderSpecifications {
             sub.select(item.get("id"))
                     .where(
                             cb.equal(item.get("order"), root),
-                            cb.like(cb.lower(item.get("product").get("name")), pattern, LIKE_ESCAPE)
+                            cb.like(cb.lower(item.get("productName")), pattern, LIKE_ESCAPE)
                     );
             return cb.exists(sub);
         };

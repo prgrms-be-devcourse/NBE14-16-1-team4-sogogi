@@ -72,7 +72,7 @@ public class Order extends BaseTimeEntity {
     // 같은 상품이 이미 있으면 수량을 합치고, 없으면 새 주문 항목으로 추가한다.
     public void addItem(Product product, int quantity) {
         orderItems.stream()
-                .filter(item -> isSameProduct(item.getProduct(), product))
+                .filter(item -> item.isProduct(product.getId()))
                 .findFirst()
                 .ifPresentOrElse(
                         item -> item.changeQuantity(item.getQuantity() + quantity),   // 범위 검사는 OrderItem이 한다
@@ -81,13 +81,6 @@ public class Order extends BaseTimeEntity {
                                 .quantity(quantity)
                                 .build())
                 );
-    }
-    // 저장된 상품은 id로, 저장 전 상품(단위 테스트)은 같은 객체인지로 비교한다.
-    private boolean isSameProduct(Product a, Product b) {
-        if (a == b) {
-            return true;
-        }
-        return a.getId() != null && a.getId().equals(b.getId());
     }
 
     // 이메일만 같고 주소가 다른 주문 병합 시 최신 주문의 배송지로 갱신한다.
@@ -151,7 +144,7 @@ public class Order extends BaseTimeEntity {
     public void changeItemQuantity(Long productId, int quantity) {
         check();
         orderItems.stream()
-                .filter(item -> item.getProduct().getId().equals(productId))
+                .filter(item -> item.isProduct(productId))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "주문에 없는 상품입니다. productId=" + productId))
                 .changeQuantity(quantity);
