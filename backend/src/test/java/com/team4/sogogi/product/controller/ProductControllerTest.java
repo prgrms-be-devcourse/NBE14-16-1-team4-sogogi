@@ -94,6 +94,48 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
     }
 
+    private static String bodyWithDescription(String description) {
+        return """
+                {"name": "A", "category": "커피콩", "price": 5000, "description": "%s"}
+                """.formatted(description);
+    }
+
+    @Test
+    void 설명이_2000자면_등록_성공() throws Exception {
+        String description = "가".repeat(2000);
+
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyWithDescription(description)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.description").value(description));
+    }
+
+    @Test
+    void 설명이_2001자면_400() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyWithDescription("가".repeat(2001))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
+                .andExpect(jsonPath("$.message").value("description: 설명은 2000자 이하여야 합니다."));
+    }
+
+    @Test
+    void 설명의_줄바꿈이_그대로_저장되고_응답된다() throws Exception {
+        String location = mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyWithDescription("산지: 콜롬비아\\n향미: 오렌지\\n\\n로스팅: 미디엄")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.description").value("산지: 콜롬비아\n향미: 오렌지\n\n로스팅: 미디엄"))
+                .andReturn().getResponse().getHeader("Location");
+
+        em.clear(); // 영속성 컨텍스트를 비워 DB에서 다시 읽은 값으로 확인한다
+        mockMvc.perform(get(location))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("산지: 콜롬비아\n향미: 오렌지\n\n로스팅: 미디엄"));
+    }
+
     @Test
     void 상품_목록_조회_200() throws Exception {
         saveProduct("A", 5000);

@@ -362,3 +362,36 @@
     outline: 2px solid var(--accent-border);
     outline-offset: 1px;
 }
+
+/* ---------- 상품 등록·수정 모달: 상세설명 입력 ---------- */
+/* 상세설명 textarea가 커서 모달을 조금 넓힌다 */
+.modal.modal--wide {
+    max-width: 600px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+}
+
+.modal textarea {
+    min-height: 200px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+/* 라벨 줄: 왼쪽 '상세설명', 오른쪽 글자 수 */
+.modal .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.char-count {
+    font-weight: 400;
+    letter-spacing: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.char-count--over {
+    font-weight: 600;
+    color: #a63232;
+}
