@@ -21,7 +21,7 @@ export default function CartSummary({ cart, onIncrease, onDecrease, onChangeQuan
                             <input
                                 type="text"
                                 inputMode="numeric"
-                                maxLength={3}
+                                maxLength={String(MAX_QUANTITY).length}
                                 value={quantity}
                                 onChange={(e) => onChangeQuantity(product.id, e.target.value)}
                                 onBlur={() => onBlurQuantity(product.id)}
