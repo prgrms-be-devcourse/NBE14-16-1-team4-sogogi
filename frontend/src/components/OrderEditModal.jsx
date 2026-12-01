@@ -1,5 +1,8 @@
 import { useState } from 'react'
-
+// 수량 입력값(문자열)이 1 이상의 정수인지
+const isValidQuantity = (value) => value !== '' && Number.isInteger(Number(value)) && Number(value) >= 1
+// 안내 문구를 보여 줄지: 1이거나, 1보다 작은 값을 입력했을 때
+const isMinOrBelow = (value) => value !== '' && Number(value) <= 1
 // 배송 전 주문의 배송지와 상품 수량을 바꾸는 모달. (PUT /api/orders/{id})
 export default function OrderEditModal({ order, onSubmit, onClose }) {
     const [address, setAddress] = useState(order.address)
@@ -18,6 +21,14 @@ export default function OrderEditModal({ order, onSubmit, onClose }) {
     const handleSubmit = async (e) => {
         e.preventDefault()
         setError('')
+
+        // 0 이하·소수·빈 값은 서버에 보내지 않고 바로 안내한다.
+        const invalid = order.items.find((item) => !isValidQuantity(quantities[item.productId]))
+        if (invalid) {
+            setError(`${invalid.name}: 수량은 1개 이상이어야 합니다. 상품을 빼려면 주문을 취소해 주세요.`)
+            return
+        }
+
         setSubmitting(true)
         try {
             await onSubmit({
@@ -57,9 +68,16 @@ export default function OrderEditModal({ order, onSubmit, onClose }) {
                             <input
                                 type="number"
                                 min={1}
+                                step={1}
                                 value={quantities[item.productId]}
                                 onChange={(e) => changeQuantity(item.productId, e.target.value)}
+                                aria-describedby={`quantity-hint-${item.productId}`}
                             />
+                            {isMinOrBelow(quantities[item.productId]) && (
+                                <span id={`quantity-hint-${item.productId}`} className="field-hint">
+                                    주문 상품은 최소 1개여야 합니다. 상품을 빼려면 주문을 취소해 주세요.
+                                </span>
+                            )}
                         </label>
                     ))}
 
