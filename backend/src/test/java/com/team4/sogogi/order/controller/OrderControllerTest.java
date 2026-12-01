@@ -121,6 +121,26 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
     }
 
+        @Test
+    void 주소가_255자를_넘으면_400() throws Exception {
+        Product product = saveProduct("A", 5000);
+        String body = """
+                {
+                  "email": "a@example.com",
+                  "address": "%s",
+                  "postcode": "06236",
+                  "items": [{ "productId": %d, "quantity": 1 }]
+                }
+                """.formatted("가".repeat(256), product.getId());
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
+                .andExpect(jsonPath("$.message").value("address: 주소는 255자 이하여야 합니다."));
+    }
+
     /**
      * 정상 주문: 201과 함께 주문 정보(상태, 배송일, 합계, 상품)를 돌려준다.
      */
