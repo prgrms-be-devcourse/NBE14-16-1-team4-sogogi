@@ -20,6 +20,8 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "order_item")
 public class OrderItem {
+    /** 한 상품당 최대 주문 수량 (요청 검증·병합 합산에 함께 사용) */
+    public static final int MAX_QUANTITY = 999;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -56,7 +58,8 @@ public class OrderItem {
         this.quantity = quantity;
     }
 
-    public int getTotalPrice() {
-        return price * quantity;
+    // int × int는 21억을 넘으면 넘치므로 long으로 계산한다.
+    public long getTotalPrice() {
+        return (long) price * quantity;
     }
 }

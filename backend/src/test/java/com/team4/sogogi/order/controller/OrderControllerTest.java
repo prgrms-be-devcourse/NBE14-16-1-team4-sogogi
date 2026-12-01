@@ -340,4 +340,30 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
     }
 
+    @Test
+    void 주문_생성시_수량이_최대치를_넘으면_400() throws Exception {
+        Product product = saveProduct("A", 5000);
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody(EMAIL, product.getId(), 1000)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
+
+    @Test
+    void 병합된_수량이_최대치를_넘으면_400() throws Exception {
+        Product product = saveProduct("A", 5000);
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody(EMAIL, product.getId(), 999)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody(EMAIL, product.getId(), 1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"));
+    }
 }

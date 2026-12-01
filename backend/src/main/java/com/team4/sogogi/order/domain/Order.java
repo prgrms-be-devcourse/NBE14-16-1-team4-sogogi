@@ -75,7 +75,14 @@ public class Order extends BaseTimeEntity {
                 .filter(item -> isSameProduct(item.getProduct(), product))
                 .findFirst()
                 .ifPresentOrElse(
-                        item -> item.changeQuantity(item.getQuantity() + quantity),
+                        item -> {
+                            int merged = item.getQuantity() + quantity;
+                            if (merged > OrderItem.MAX_QUANTITY) {
+                                throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE,
+                                        "한 상품은 최대 " + OrderItem.MAX_QUANTITY + "개까지 주문할 수 있습니다. (이미 주문한 수량: " + item.getQuantity() + "개)");
+                            }
+                            item.changeQuantity(merged);
+                        },
                         () -> addOrderItem(OrderItem.builder()
                                 .product(product)
                                 .quantity(quantity)
@@ -114,9 +121,9 @@ public class Order extends BaseTimeEntity {
         this.status = target;
     }
 
-    public int getTotalPrice() {
+    public long getTotalPrice() {
         return orderItems.stream()
-                .mapToInt(OrderItem::getTotalPrice)
+                .mapToLong(OrderItem::getTotalPrice)
                 .sum();
     }
 

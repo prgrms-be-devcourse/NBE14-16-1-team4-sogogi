@@ -17,7 +17,7 @@ public record OrderResponse(
         String postcode,
         LocalDate deliveryDate,
         OrderStatus status,
-        int totalPrice,
+        long totalPrice,
         List<OrderItemResponse> items
 ) {
 
