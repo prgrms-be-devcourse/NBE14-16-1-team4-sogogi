@@ -25,6 +25,6 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
      * 컬렉션 fetch join에 페이징을 같이 걸면 Hibernate가 전체를 메모리로 읽어 자르므로,
      * 페이징은 검색 쿼리에서 하고 여기서는 그 페이지의 id로만 조회한다.
      */
-    @EntityGraph(attributePaths = {"orderItems", "orderItems.product"})
+    @EntityGraph(attributePaths = {"orderItems"})
     List<Order> findWithItemsByIdIn(Collection<Long> ids);
 }

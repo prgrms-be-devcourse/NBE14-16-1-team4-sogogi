@@ -14,8 +14,8 @@ public record OrderItemResponse(
 ) {
     public static OrderItemResponse from(OrderItem item) {
         return new OrderItemResponse(
-                item.getProduct().getId(),
-                item.getProduct().getName(),
+                item.getProductId(),
+                item.getProductName(),
                 item.getPrice(),
                 item.getQuantity()
         );

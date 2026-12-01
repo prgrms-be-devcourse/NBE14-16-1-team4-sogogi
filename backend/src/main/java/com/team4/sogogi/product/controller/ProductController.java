@@ -54,7 +54,7 @@ public class ProductController {
         return ResponseEntity.ok(productService.update(id, request));
     }
 
-    @Operation(summary = "상품 삭제", description = "주문 이력이 있는 상품은 삭제할 수 없습니다. (409)")
+    @Operation(summary = "상품 삭제", description = "주문된 상품도 삭제할 수 있습니다. 과거 주문은 주문 당시 상품명·가격으로 유지됩니다.")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);

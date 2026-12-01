@@ -1,4 +1,5 @@
 package com.team4.sogogi.order.domain;
+
 import com.team4.sogogi.global.exception.BusinessException;
 import com.team4.sogogi.global.exception.ErrorCode;
 import com.team4.sogogi.product.domain.Product;
@@ -32,9 +33,12 @@ public class OrderItem {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id", nullable = false)
-    private Product product;
+    // 주문 당시 상품 정보 스냅샷 (외래키 없음: 상품을 수정·삭제해도 주문 내역은 그대로 유지)
+    @Column(name = "product_id", nullable = false)
+    private Long productId;
+
+    @Column(name = "product_name", nullable = false)
+    private String productName;
 
     // 주문 당시 가격 (상품 가격이 바뀌어도 유지)
     @Column(nullable = false)
@@ -46,7 +50,8 @@ public class OrderItem {
     @Builder
     public OrderItem(Product product, int quantity) {
         validateQuantity(quantity);
-        this.product = product;
+        this.productId = product.getId();
+        this.productName = product.getName();
         this.price = product.getPrice();
         this.quantity = quantity;
     }
@@ -54,6 +59,11 @@ public class OrderItem {
     // Order.addOrderItem()에서만 호출한다.
     void assignOrder(Order order) {
         this.order = order;
+    }
+    
+    // 이 주문 항목이 해당 상품인지 (병합·수량 변경에서 상품을 찾을 때 사용)
+    public boolean isProduct(Long productId) {
+        return this.productId != null && this.productId.equals(productId);
     }
 
     public void changeQuantity(int quantity) {

@@ -18,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.team4.sogogi.order.event.OrderChangedEvent;
 
 import java.time.LocalDate;
@@ -66,6 +67,8 @@ class OrderServiceTest {
     void setUp() {
         productA = Product.builder().name("A").category("커피콩").price(5000).description("설명").build();
         productB = Product.builder().name("B").category("커피콩").price(6000).description("설명").build();
+        ReflectionTestUtils.setField(productA, "id", 1L);
+        ReflectionTestUtils.setField(productB, "id", 2L);
         when(deliveryPolicy.getDeliveryDateKorea()).thenReturn(deliveryDate);
     }
 
