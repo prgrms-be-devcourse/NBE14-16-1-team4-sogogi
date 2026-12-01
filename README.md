@@ -599,4 +599,4 @@ npm run build
 | 백엔드 | Railway (Root Directory `backend`, `Dockerfile` 빌드, `prod` 프로필) | DB 변수는 `${{MySQL.MYSQLHOST}}` 등으로 MySQL 서비스 값을 참조 |
 | 프론트엔드 | Vercel (Root Directory `frontend`, Vite) | `VITE_API_BASE_URL` (백엔드 주소, 끝에 `/` 없이) |
 
-> 배포는 팀원 개인 계정의 fork(`smj0617/NBE14-16-1-team4-sogogi`)의 `dev` 브랜치와 연결되어 있습니다. 이 저장소의 `dev`에 머지한 뒤 fork에서 **Sync fork**를 눌러야 배포에 반영됩니다.
+> 배포는 팀 조직 계정의 fork(`team4-sogogi/NBE14-16-1-team4-sogogi`)의 `dev` 브랜치와 연결되어 있습니다. 이 저장소의 `dev`에 머지한 뒤 fork에서 **Sync fork**를 눌러야 배포에 반영됩니다.
