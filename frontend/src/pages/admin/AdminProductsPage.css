@@ -281,84 +281,36 @@
     font-size: 15px;
 }
 
-.modal-backdrop {
-    position: fixed;
-    inset: 0;
+/* ---------- 상품 등록·수정 모달: 상세설명 입력 ---------- */
+/* 상세설명 textarea가 커서 모달을 조금 넓힌다 */
+.modal.modal--wide {
+    max-width: 600px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+}
+
+/* 상품 폼(.modal--wide)의 상세설명 textarea에만 적용 */
+.modal--wide textarea {
+    min-height: 200px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+/* 라벨 줄: 왼쪽 '상세설명', 오른쪽 글자 수 */
+.modal .label-row {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgba(28, 20, 16, 0.55);
-    z-index: 10;
+    justify-content: space-between;
+    align-items: baseline;
 }
 
-.modal {
-    width: 100%;
-    max-width: 460px;
-    padding: 28px 32px;
-    border-radius: 4px;
-    border-top: 3px solid var(--gold);
-    background: #faf7f2;
-    box-shadow: var(--shadow);
-    text-align: left;
-}
-
-.modal h2 {
-    margin: 0 0 20px;
-    font-size: 24px;
-    color: var(--text-h);
-}
-
-.modal-eyebrow {
-    margin-bottom: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--accent);
-}
-
-.modal form {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-/* 라벨: 작고 자간 넓게 (고객 주문 폼과 같은 모양) */
-.modal label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
+.char-count {
+    font-weight: 400;
+    letter-spacing: normal;
+    font-variant-numeric: tabular-nums;
     color: var(--text);
 }
 
-.modal input,
-.modal textarea {
-    font: inherit;
-    font-size: 15px;
-    font-weight: 400;
-    letter-spacing: normal;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    background: #fff;
-    color: var(--text-h);
-}
-
-.modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 8px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-}
-
-.modal input:focus,
-.modal textarea:focus {
-    outline: 2px solid var(--accent-border);
-    outline-offset: 1px;
+.char-count--over {
+    font-weight: 600;
+    color: #a63232;
 }

@@ -22,7 +22,7 @@ public record ProductRequest(
         @Positive(message = "가격은 0보다 커야 합니다.")
         Integer price,
 
-        @Size(max = 255, message = "설명은 255자 이하여야 합니다.")
+        @Size(max = 2000, message = "설명은 2000자 이하여야 합니다.")
         String description
 ) {
 

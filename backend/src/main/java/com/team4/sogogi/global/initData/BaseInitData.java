@@ -35,10 +35,30 @@ public class BaseInitData {
         }
 
         productRepository.saveAll(List.of(
-                product("Columbia Nariñó", 5000, "산미와 단맛이 균형 잡힌 콜롬비아 원두"),
-                product("Brazil Serra Do Caparaó", 6000, "고소하고 묵직한 바디감의 브라질 원두"),
-                product("Ethiopia Yirgacheffe", 7000, "꽃향과 과일향이 풍부한 에티오피아 원두"),
-                product("Guatemala Antigua", 6500, "초콜릿 풍미와 스모키한 여운의 과테말라 원두")
+                product("Columbia Nariñó", 5000, """
+                        산미와 단맛이 균형 잡힌 콜롬비아 원두
+                        산지: 콜롬비아 나리뇨
+                        향미: 오렌지, 캐러멜, 밀크초콜릿
+                        로스팅: 미디엄
+                        추천 추출: 핸드드립, 에스프레소"""),
+                product("Brazil Serra Do Caparaó", 6000, """
+                        고소하고 묵직한 바디감의 브라질 원두
+                        산지: 브라질 세하 두 카파라오
+                        향미: 견과류, 다크초콜릿, 흑설탕
+                        로스팅: 미디엄 다크
+                        추천 추출: 에스프레소, 모카포트, 라테"""),
+                product("Ethiopia Yirgacheffe", 7000, """
+                        꽃향과 과일향이 풍부한 에티오피아 원두
+                        산지: 에티오피아 예가체프
+                        향미: 자스민, 레몬, 복숭아
+                        로스팅: 라이트
+                        추천 추출: 핸드드립, 콜드브루"""),
+                product("Guatemala Antigua", 6500, """
+                        초콜릿 풍미와 스모키한 여운의 과테말라 원두
+                        산지: 과테말라 안티구아
+                        향미: 코코아, 스모키, 구운 아몬드
+                        로스팅: 미디엄 다크
+                        추천 추출: 에스프레소, 프렌치프레스""")
         ));
     }
 
