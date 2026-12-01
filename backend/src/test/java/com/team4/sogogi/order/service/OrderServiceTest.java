@@ -28,7 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -172,6 +174,24 @@ class OrderServiceTest {
 
         // then: 이메일·금액·배송일이 담긴 이벤트가 나간다 (id는 가짜 저장이라 null)
         verify(eventPublisher).publishEvent(new OrderChangedEvent(OrderChangedEvent.Type.CREATED, null, "a@test.com", 10000, deliveryDate));
+    }
+
+    @Test
+    void 기존_주문에_합쳐지면_새_주문이_아니라_수정_이벤트를_발행한다() {
+        // given: 같은 이메일·배송일·ORDERED 주문이 이미 있다 (A 1개 = 5000원)
+        Order existing = existingOrder();
+        when(orderRepository.findFirstByEmailIgnoreCaseAndDeliveryDateAndStatusOrderByIdAsc(
+                anyString(), any(), any())).thenReturn(Optional.of(existing));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(productA));
+        saveReturnsArgument();
+
+        // when: A 2개를 더 주문한다 (합산 A 3개 = 15000원)
+        orderService.create(request("서울", "06236", 1L, 2));
+
+        // then: CREATED가 아니라 UPDATED 이벤트가 합산 금액으로 나간다
+        verify(eventPublisher).publishEvent(new OrderChangedEvent(OrderChangedEvent.Type.UPDATED, null, "a@test.com", 15000, deliveryDate));
+        verify(eventPublisher, never()).publishEvent(argThat((Object e) ->
+                e instanceof OrderChangedEvent changed && changed.type() == OrderChangedEvent.Type.CREATED));
     }
 
     @Test
