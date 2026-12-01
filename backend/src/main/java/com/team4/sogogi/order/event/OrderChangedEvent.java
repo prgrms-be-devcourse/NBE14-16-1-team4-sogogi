@@ -12,7 +12,7 @@ public record OrderChangedEvent(
         Type type,
         Long orderId,
         String email,
-        int totalPrice,
+        long totalPrice,
         LocalDate deliveryDate
 ) {
 
