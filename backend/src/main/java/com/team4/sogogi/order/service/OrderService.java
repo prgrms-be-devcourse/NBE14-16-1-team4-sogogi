@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -117,13 +118,19 @@ public class OrderService {
     public OrderResponse create(OrderCreateRequest request) {
         LocalDate deliveryDate = deliveryPolicy.getDeliveryDateKorea();
 
-        Order order = orderRepository
+        Optional<Order> existing = orderRepository
                 .findFirstByEmailIgnoreCaseAndDeliveryDateAndStatusOrderByIdAsc(
-                        request.email(), deliveryDate, OrderStatus.ORDERED)
-                .map(existing -> {
+                        request.email(), deliveryDate, OrderStatus.ORDERED);
+        // 기존 주문에 합치면 "수정", 새로 만들면 "새 주문"으로 알린다
+        OrderChangedEvent.Type eventType = existing.isPresent()
+                ? OrderChangedEvent.Type.UPDATED
+                : OrderChangedEvent.Type.CREATED;
+
+        Order order = existing
+                .map(found -> {
                     // 현재 정책: 같은 이메일·다른 주소면 최신 주소로 갱신 (주소별로 분리는 추후 추가)
-                    existing.changeAddress(request.address(), request.postcode());
-                    return existing;
+                    found.changeAddress(request.address(), request.postcode());
+                    return found;
                 })
                 .orElseGet(() -> Order.builder()
                         .email(request.email())
@@ -140,7 +147,7 @@ public class OrderService {
 
         Order saved = orderRepository.save(order);
         // 알림은 커밋 후 리스너(SlackOrderNotifier)가 비동기로 보낸다. 실패해도 주문에는 영향 없음
-        eventPublisher.publishEvent(OrderChangedEvent.of(OrderChangedEvent.Type.CREATED, saved));
+        eventPublisher.publishEvent(OrderChangedEvent.of(eventType, saved));
         return OrderResponse.from(saved);
     }
 

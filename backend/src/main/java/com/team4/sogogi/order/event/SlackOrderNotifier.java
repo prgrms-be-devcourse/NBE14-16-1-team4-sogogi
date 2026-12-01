@@ -3,12 +3,14 @@ package com.team4.sogogi.order.event;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -22,10 +24,18 @@ import java.util.Map;
 public class SlackOrderNotifier {
 
     private final String webhookUrl;
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient = createRestClient();
 
     public SlackOrderNotifier(@Value("${slack.webhook-url:}") String webhookUrl) {
         this.webhookUrl = webhookUrl;
+    }
+
+    /** Slack이 응답하지 않아도 알림 스레드가 멈추지 않도록 연결 2초·응답 3초 제한을 둔다 */
+    private static RestClient createRestClient() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(2));
+        factory.setReadTimeout(Duration.ofSeconds(3));
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     @Async
