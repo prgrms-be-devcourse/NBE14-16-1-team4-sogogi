@@ -21,10 +21,10 @@ public record OrderCreateRequest(
         String address,
 
         @NotBlank(message = "우편번호는 필수입니다.")
+        @Size(max = 255, message = "우편번호는 255자 이하여야 합니다.")
         String postcode,
 
         @NotEmpty(message = "주문할 상품은 1개 이상이어야 합니다.")
-        @Size(max = 255, message = "우편번호는 255자 이하여야 합니다.")
         List<@Valid OrderItemRequest> items
 ) {
 
