@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { MAX_QUANTITY } from '../constants/order.js'
-// 수량 입력값(문자열)이 1 이상의 정수인지
+// 수량 입력값(문자열)이 1 ~ MAX_QUANTITY 사이의 정수인지
 const isValidQuantity = (value) => value !== '' && Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= MAX_QUANTITY
 // 안내 문구를 보여 줄지: 1이거나, 1보다 작은 값을 입력했을 때
 const isMinOrBelow = (value) => value !== '' && Number(value) <= 1
+// 안내 문구를 보여 줄지: 최대치이거나, 최대치보다 큰 값을 입력했을 때
+const isMaxOrAbove = (value) => value !== '' && Number(value) >= MAX_QUANTITY
 // 배송 전 주문의 배송지와 상품 수량을 바꾸는 모달. (PUT /api/orders/{id})
 export default function OrderEditModal({ order, onSubmit, onClose }) {
     const [address, setAddress] = useState(order.address)
@@ -78,6 +80,11 @@ export default function OrderEditModal({ order, onSubmit, onClose }) {
                             {isMinOrBelow(quantities[item.productId]) && (
                                 <span id={`quantity-hint-${item.productId}`} className="field-hint">
                                     주문 상품은 최소 1개여야 합니다. 상품을 빼려면 주문을 취소해 주세요.
+                                </span>
+                            )}
+                            {isMaxOrAbove(quantities[item.productId]) && (
+                                <span id={`quantity-hint-${item.productId}`} className="field-hint">
+                                    한 상품은 최대 {MAX_QUANTITY}개까지 주문할 수 있습니다.
                                 </span>
                             )}
                         </label>
