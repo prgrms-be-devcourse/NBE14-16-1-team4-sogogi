@@ -255,3 +255,10 @@
 .order-card__actions button {
     font-size: 14px;
 }
+
+/* 주문 수정 모달: 입력칸 아래 안내 문구 */
+.my-orders .modal .field-hint {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #8a6d4b;
+}
