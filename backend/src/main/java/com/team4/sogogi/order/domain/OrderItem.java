@@ -1,5 +1,6 @@
 package com.team4.sogogi.order.domain;
-
+import com.team4.sogogi.global.exception.BusinessException;
+import com.team4.sogogi.global.exception.ErrorCode;
 import com.team4.sogogi.product.domain.Product;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,7 +21,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "order_item")
 public class OrderItem {
-    /** 한 상품당 최대 주문 수량 (요청 검증·병합 합산에 함께 사용) */
+    /** 한 상품당 최대 주문 수량 (요청 검증·도메인 검증에 함께 사용) */
     public static final int MAX_QUANTITY = 999;
 
     @Id
@@ -44,6 +45,7 @@ public class OrderItem {
 
     @Builder
     public OrderItem(Product product, int quantity) {
+        validateQuantity(quantity);
         this.product = product;
         this.price = product.getPrice();
         this.quantity = quantity;
@@ -55,7 +57,16 @@ public class OrderItem {
     }
 
     public void changeQuantity(int quantity) {
+        validateQuantity(quantity);
         this.quantity = quantity;
+    }
+
+    // 수량은 1 ~ MAX_QUANTITY. 요청 검증(@Min·@Max)을 거치지 않는 경로(병합 합산 등)도 여기서 막는다.
+    private static void validateQuantity(int quantity) {
+        if (quantity < 1 || quantity > MAX_QUANTITY) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE,
+                    "한 상품의 주문 수량은 1~" + MAX_QUANTITY + "개여야 합니다. (합계: " + quantity + "개)");
+        }
     }
 
     // int × int는 21억을 넘으면 넘치므로 long으로 계산한다.
