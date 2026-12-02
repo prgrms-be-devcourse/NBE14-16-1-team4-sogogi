@@ -1,17 +1,22 @@
-# ☕ Grids & Circles — 커피 원두 주문 관리 서비스
+<div align="center">
 
-> Spring Boot 기반 CRUD API와 React 클라이언트로 만든 카페 원두 주문·관리 서비스
->
-> 백엔드 데브코스 14기 16회차 1차 프로젝트 · 4팀 소고기 (2026.11.26 ~ 2026.12.03)
+<img src="frontend/public/logo.svg" width="88" alt="Grids & Circles 로고" />
 
-### 🌐 배포 주소
-| 구분 | 주소 |
-|---|---|
-| 서비스 (고객) | https://sogogi.tmdghks.dev |
-| 관리자 페이지 | https://sogogi.tmdghks.dev/admin/products |
-| API 문서 (Swagger) | https://sogogi-api.tmdghks.dev/swagger-ui/index.html |
+# Grids & Circles
 
-> 커스텀 도메인 · HTTPS 적용 (#57). 기존 주소(`nbe-14-16-1-team4-sogogi.vercel.app`, `nbe14-16-1-team4-sogogi-production.up.railway.app`)도 계속 접속됩니다.
+**작은 로컬 카페의 원두 주문·관리 서비스**
+
+오후 2시 마감으로 배송 그룹을 나누고, 같은 이메일로 들어온 주문은 배송 전 한 건으로 합칩니다.
+
+<a href="https://sogogi.tmdghks.dev"><img alt="주문하기" src="https://img.shields.io/badge/%E2%98%95_%EC%A3%BC%EB%AC%B8%ED%95%98%EA%B8%B0-sogogi.tmdghks.dev-c9a66b?style=flat-square&labelColor=1c1410" /></a>
+<a href="https://sogogi.tmdghks.dev/admin/products"><img alt="관리자 화면" src="https://img.shields.io/badge/%EA%B4%80%EB%A6%AC%EC%9E%90_%ED%99%94%EB%A9%B4-%2Fadmin-c9a66b?style=flat-square&labelColor=1c1410" /></a>
+<a href="https://sogogi-api.tmdghks.dev/swagger-ui/index.html"><img alt="API 문서" src="https://img.shields.io/badge/API_%EB%AC%B8%EC%84%9C-Swagger-c9a66b?style=flat-square&labelColor=1c1410&logo=swagger&logoColor=white" /></a>
+
+`Java 25` · `Spring Boot 4.2` · `JPA` · `MySQL` · `React 19` · `Vite 8` · `Railway` · `Vercel`
+
+<sub>백엔드 데브코스 14기 16회차 1차 프로젝트 · 4팀 소고기 · 2026.11.26 ~ 12.03</sub>
+
+</div>
 
 <img alt="주문하기 화면" src="docs/screenshots/1-order.png" />
 
@@ -568,7 +573,7 @@ main      ← 최종 발표용 (직접 push 금지)
 | 테스트 | 경계 조건 테스트 — 13:59:59 / 14:00:00 배송 그룹 분리 | ✅ (#23, #44) |
 | 데이터·조회 | 주문 검색 및 서버 사이드 페이지네이션 | ✅ (#55, #75) |
 | 데이터·조회 | 관리자 통계 대시보드 (일별·월별 매출, Top 3) | 진행 안 함 |
-| 인프라 | 클라우드 배포 (Railway + Vercel, MySQL) | ✅ (#54, #90) · [배포 주소](#-배포-주소) |
+| 인프라 | 클라우드 배포 (Railway + Vercel, MySQL) | ✅ (#54, #90) · [sogogi.tmdghks.dev](https://sogogi.tmdghks.dev) |
 | 인프라 | 커스텀 도메인 연결 및 HTTPS | ✅ (#57) · `sogogi.tmdghks.dev` |
 | 실시간 알림 | 관리자 실시간 주문 알림 (SSE) | 진행 안 함 |
 | 실시간 알림 | 주문 완료 메신저 알림(Slack) 및 비동기 처리 | ✅ (#52, #85, #89) |
