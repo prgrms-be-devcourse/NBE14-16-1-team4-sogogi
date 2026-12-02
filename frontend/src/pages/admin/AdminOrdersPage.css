@@ -1,0 +1,260 @@
+/* 버튼·표·모달 공통 스타일은 AdminProductsPage.css(.admin-products, .admin-table)를 함께 쓴다. */
+
+/* ---------- 상태별 건수 카드 (누르면 그 상태로 거른다) ----------
+   카드 모양은 AdminProductsPage.css의 .admin-stats를 같이 쓰고, 여기서는 버튼으로 만든 부분만 정한다. */
+.admin-stats--filter li {
+    padding: 0;
+    overflow: hidden;
+}
+
+.admin-stats--filter button {
+    display: block;
+    width: 100%;
+    padding: 16px 20px;
+    font: inherit;
+    text-align: left;
+    color: var(--text-h);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.admin-stats--filter button:hover {
+    background: var(--code-bg);
+}
+
+/* 지금 거르고 있는 상태 카드는 에스프레소 */
+.admin-stats--filter li:has(.is-active) {
+    border-color: var(--espresso);
+}
+
+.admin-stats--filter button.is-active {
+    background: var(--espresso);
+    color: #f4ece0;
+}
+
+.admin-stats--filter button.is-active span {
+    color: var(--gold);
+}
+
+.admin-stats--filter button:focus-visible {
+    outline: 2px solid var(--accent-border);
+    outline-offset: -2px;
+}
+
+/* ---------- 검색 영역: 흰 카드 안에 조건들. 좁은 화면에서는 자동으로 줄바꿈된다. ---------- */
+.admin-orders__search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px 18px;
+    margin-bottom: 20px;
+    padding: 18px 20px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+}
+
+/* 라벨: 작고 자간 넓게 (다른 폼과 같은 모양) */
+.admin-orders__search label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+}
+
+.admin-orders__range {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+}
+
+.admin-orders__search-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;   /* 검색·전체 보기 버튼은 오른쪽 끝으로 */
+}
+
+/* ---------- 결과 수 · 정렬 · 개수 ---------- */
+.admin-orders__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.admin-orders__count strong {
+    margin: 0 2px;
+    font-family: var(--heading);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--text-h);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-orders__toolbar-controls {
+    display: flex;
+    gap: 8px;
+}
+
+/* 입력칸·선택 상자 공통 */
+.admin-orders__search input,
+.admin-orders__search select,
+.admin-orders__toolbar select,
+.admin-orders .status-select {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: normal;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: #fff;
+    color: var(--text-h);
+}
+
+.admin-orders__search input:focus,
+.admin-orders__search select:focus,
+.admin-orders__toolbar select:focus,
+.admin-orders .status-select:focus {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 1px;
+}
+
+/* 입력칸과 선택 상자 높이를 맞춰 검색 영역 아래쪽 줄을 가지런히 한다. */
+.admin-orders__search input,
+.admin-orders__search select,
+.admin-orders__search button {
+    box-sizing: border-box;
+    height: 38px;
+}
+
+/* ---------- 표 칸 ---------- */
+.admin-orders .nowrap,
+.admin-orders .num {
+    white-space: nowrap;
+}
+
+.admin-orders td.date {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-orders .email {
+    font-size: 14px;
+    color: var(--text);
+    white-space: nowrap;   /* 'claude-' 처럼 하이픈에서 꺾이지 않게 */
+}
+
+/* 상품 요약은 길어서 굵기를 낮춘다. 그림은 상품 관리 표와 같은 모양(.product-cell)으로 */
+.admin-orders td.name {
+    min-width: 210px;   /* 상품이 두 개여도 두 줄 안에 들어오게 */
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.admin-orders .product-cell img {
+    width: 36px;
+    height: 36px;
+}
+
+.admin-orders .address {
+    min-width: 130px;   /* 주소는 두 줄까지 */
+    font-size: 14px;
+    color: var(--text);
+}
+
+.admin-orders .address span {
+    white-space: nowrap;
+}
+
+.admin-orders .price {
+    font-weight: 600;
+}
+
+/* 상태 select: 상태마다 색을 달리해 한눈에 구분 */
+.admin-orders .status-select {
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-orders tr.ordered .status-select {
+    border-color: var(--accent-border);
+    color: var(--accent);
+    background: #fff;
+}
+
+.admin-orders tr.shipped .status-select {
+    border-color: var(--espresso);
+    background: var(--espresso);
+    color: #f4ece0;
+}
+
+.admin-orders .status-select:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+/* 취소 주문: 줄 전체를 흐리게, 금액만 취소선 */
+.admin-orders tr.canceled td {
+    color: var(--text);
+    opacity: 0.6;
+}
+
+.admin-orders tr.canceled .price {
+    text-decoration: line-through;
+}
+
+.admin-orders tr.canceled .status-select {
+    border-color: rgba(166, 50, 50, 0.35);
+    color: #a63232;
+}
+
+/* 이 페이지 합계 줄 */
+.admin-orders tfoot td {
+    font-weight: 600;
+    color: var(--text-h);
+    background: var(--code-bg);
+    border-bottom: none;
+    border-top: 1px solid var(--border);
+}
+
+.admin-orders .muted {
+    font-weight: 400;
+    color: var(--text);
+}
+
+/* ---------- 페이지 이동: 각진 작은 칸, 현재 페이지는 에스프레소 ---------- */
+.admin-orders .pagination {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 20px;
+}
+
+.admin-orders .pagination button {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-orders .pagination button:disabled {
+    opacity: 0.35;
+}

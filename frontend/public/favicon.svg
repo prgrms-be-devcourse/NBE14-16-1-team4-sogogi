@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 파비콘: 로고에서 격자선을 빼고 작은 크기에서도 잘 보이게 단순화 -->
+  <rect width="64" height="64" rx="8" fill="#1c1410"/>
+  <circle cx="32" cy="32" r="21" fill="#c9a66b"/>
+  <g transform="rotate(-24 32 32)">
+    <ellipse cx="32" cy="32" rx="10" ry="13.5" fill="#1c1410"/>
+    <path d="M32.8 19.2 C 27.8 26, 36.6 30.4, 31.4 36.4 C 28.8 39.6, 31.8 42.6, 32.4 44.6" fill="none" stroke="#faf6f0" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

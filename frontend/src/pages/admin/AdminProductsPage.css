@@ -1,0 +1,316 @@
+.admin-products {
+    padding: 32px 24px;
+}
+
+/* 페이지 제목: 작은 영문 머리글 + 제목 + 한 줄 설명, 오른쪽에 버튼/날짜 */
+.admin-products__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.admin-products__header h1 {
+    margin: 0;
+    font-size: 30px;
+    color: var(--text-h);
+}
+
+.admin-eyebrow {
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.admin-subtitle {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.admin-products button {
+    font: inherit;
+    font-size: 15px;
+    padding: 6px 14px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-h);
+    cursor: pointer;
+}
+
+.admin-products button:hover:not(:disabled) {
+    border-color: var(--accent-border);
+}
+
+.admin-products button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* 상품 등록·저장: 고객 화면 결제 버튼과 같은 에스프레소색 */
+.admin-products button.primary {
+    padding: 8px 16px;
+    letter-spacing: 0.04em;
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: #f4ece0;
+}
+
+.admin-products button.primary:hover:not(:disabled) {
+    background: #3a2a1f;
+    border-color: #3a2a1f;
+}
+
+.admin-products button.danger {
+    border-color: rgba(166, 50, 50, 0.4);
+    color: #a63232;
+}
+
+.admin-products .modal button.danger {
+    background: #a63232;
+    border-color: #a63232;
+    color: #fff;
+}
+
+/* ---------- 요약 카드 4칸 (상품·주문 관리 공통) ---------- */
+.admin-stats {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 0;
+}
+
+.admin-stats li {
+    padding: 16px 20px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+}
+
+/* 마지막(매출) 칸만 에스프레소로 강조 */
+.admin-stats:not(.admin-stats--filter) li:last-child {
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: #f4ece0;
+}
+
+.admin-stats span {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+}
+
+.admin-stats:not(.admin-stats--filter) li:last-child span {
+    color: var(--gold);
+}
+
+.admin-stats strong {
+    font-family: var(--heading);
+    font-size: 24px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+    .admin-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    background: #fff;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+}
+
+/* 머리줄: 작고 자간 넓은 글씨 */
+.admin-table th {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--code-bg);
+}
+
+.admin-table td {
+    color: var(--text-h);
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-table tbody tr:hover td {
+    background: #fbf8f3;
+}
+
+/* 숫자는 오른쪽 정렬 + 자릿수 폭을 맞춰 세로로 줄이 맞게 */
+.admin-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-table td.id {
+    width: 48px;
+    font-size: 13px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-table .name {
+    font-weight: 600;
+}
+
+/* 상품명 칸: [원두 그림 | 이름 + 설명 한 줄] — 그림과 글 묶음을 세로 가운데로 맞춘다 */
+.product-cell {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.product-cell img {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 2px;
+}
+
+.product-cell__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.product-cell__desc {
+    max-width: 360px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;   /* 설명이 길면 … 으로 줄인다 */
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text);
+}
+
+.admin-products:not(.admin-orders) .admin-table td.num {
+    font-weight: 600;
+}
+
+.admin-table .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border-radius: 2px;
+}
+
+/* 관리 칸: 내용만큼만 차지하고 오른쪽 끝에 붙인다.
+   td에 display: flex를 주면 표 칸이 아니게 되어 줄이 어긋나므로 쓰지 않는다. */
+.admin-table .actions {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.admin-table .actions button + button {
+    margin-left: 6px;
+}
+
+.admin-products .admin-table .actions button {
+    font-size: 13px;
+    padding: 5px 12px;
+    color: var(--text);
+}
+
+.admin-products .admin-table .actions button:hover:not(:disabled) {
+    color: var(--text-h);
+    border-color: var(--text-h);
+}
+
+/* 삭제도 수정과 같은 테두리 버튼, 색만 붉게 */
+.admin-products .admin-table .actions button.danger {
+    border-color: rgba(166, 50, 50, 0.35);
+    color: #a63232;
+}
+
+.admin-products .admin-table .actions button.danger:hover:not(:disabled) {
+    border-color: #a63232;
+    background: rgba(166, 50, 50, 0.06);
+    color: #a63232;
+}
+
+.admin-table .empty {
+    text-align: center;
+    color: var(--text);
+    padding: 40px;
+}
+
+.error-message {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 2px;
+    background: rgba(166, 50, 50, 0.08);
+    color: #a63232;
+    font-size: 15px;
+}
+
+/* ---------- 상품 등록·수정 모달: 상세설명 입력 ---------- */
+/* 상세설명 textarea가 커서 모달을 조금 넓힌다 */
+.modal.modal--wide {
+    max-width: 600px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+}
+
+/* 상품 폼(.modal--wide)의 상세설명 textarea에만 적용 */
+.modal--wide textarea {
+    min-height: 200px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+/* 라벨 줄: 왼쪽 '상세설명', 오른쪽 글자 수 */
+.modal .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.char-count {
+    font-weight: 400;
+    letter-spacing: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.char-count--over {
+    font-weight: 600;
+    color: #a63232;
+}

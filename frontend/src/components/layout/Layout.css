@@ -1,0 +1,125 @@
+/* ---------- 맨 위 얇은 띠 (에스프레소) ----------
+   #root 폭(1126px) 밖까지 배경만 꽉 채운다. width: 100vw는 가로 스크롤이 생겨서 box-shadow + clip-path를 쓴다. */
+.layout-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 24px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: var(--espresso);
+    box-shadow: 0 0 0 100vmax var(--espresso);
+    clip-path: inset(0 -100vmax);
+}
+
+.layout-topbar a {
+    color: #f4ece0;
+    text-decoration: none;
+    letter-spacing: 0.06em;
+}
+
+.layout-topbar a:hover {
+    color: var(--gold);
+}
+
+/* ---------- 로고 · 메뉴 줄 ----------
+   층: 에스프레소 띠(어두움) → 아이보리 헤더(밝음, 격자 없음) → 라떼+격자 본문(중간)
+   스크롤해도 위에 붙어 있다(sticky). */
+.layout-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-h);
+    padding: 0 24px;
+    box-sizing: border-box;
+    /* 아이보리 배경을 #root 폭 밖, 화면 끝까지 깐다.
+       box-shadow는 스크롤 영역을 늘리지 않아 가로 스크롤이 안 생긴다.
+       두 번째 그림자를 1px 내려 깔아 화면 끝까지 이어지는 밑줄을 만들고, clip-path로 위·아래 넘침을 자른다. */
+    background: #f7f3ec;
+    box-shadow:
+        0 0 0 100vmax #f7f3ec,
+        0 1px 0 100vmax var(--border);
+    clip-path: inset(0 -100vmax -1px);
+}
+
+.layout-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+    color: var(--text-h);
+    text-decoration: none;
+}
+
+/* 로고 (public/logo-wordmark.svg: 마크 + 글자). 가로세로 비율은 SVG가 정한다. */
+.layout-logo-img {
+    display: block;
+    height: 44px;
+    width: auto;
+}
+
+.layout-nav {
+    display: flex;
+    gap: 32px;
+}
+
+.layout-nav a {
+    position: relative;
+    padding: 6px 0;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+/* 메뉴 밑 황동색 선: 올리면 살짝, 지금 메뉴는 꽉 */
+.layout-nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 0.2s;
+}
+
+.layout-nav a:hover {
+    color: var(--text-h);
+}
+
+.layout-nav a:hover::after {
+    transform: scaleX(0.4);
+}
+
+/* 지금 보고 있는 메뉴 강조 (NavLink가 자동으로 active 클래스를 붙인다) */
+.layout-nav a.active {
+    color: var(--text-h);
+    font-weight: 600;
+}
+
+.layout-nav a.active::after {
+    transform: scaleX(1);
+}
+
+.admin-badge {
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #f4ece0;
+    background: var(--accent);
+}
+
+.layout-main {
+    flex: 1;
+}
